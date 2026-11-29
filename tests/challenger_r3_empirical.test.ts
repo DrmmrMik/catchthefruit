@@ -12,16 +12,16 @@ describe('Adversarial Empirical Challenge Suite (Challenger R3-1)', () => {
     const atlasJsonPath = path.join(rootDir, 'public/assets/atlas.json');
     const atlasPngPath = path.join(rootDir, 'public/assets/atlas.png');
 
-    it('contains strictly 56 packed frames in atlas.json', () => {
+    it('contains strictly 59 packed frames in atlas.json (56 original + 3 landscape backdrops)', () => {
       expect(fs.existsSync(atlasJsonPath)).toBe(true);
       const atlas = JSON.parse(fs.readFileSync(atlasJsonPath, 'utf-8'));
       const frameKeys = Object.keys(atlas.frames);
-      expect(frameKeys.length).toBe(56);
+      expect(frameKeys.length).toBe(59);
     });
 
-    it('meta size is 1024x1024 power-of-two and PNG file exists with valid header', () => {
+    it('meta size is 2048x1024 power-of-two and PNG file exists with valid header', () => {
       const atlas = JSON.parse(fs.readFileSync(atlasJsonPath, 'utf-8'));
-      expect(atlas.meta.size.w).toBe(1024);
+      expect(atlas.meta.size.w).toBe(2048);
       expect(atlas.meta.size.h).toBe(1024);
 
       expect(fs.existsSync(atlasPngPath)).toBe(true);
@@ -33,12 +33,12 @@ describe('Adversarial Empirical Challenge Suite (Challenger R3-1)', () => {
       expect(buf[3]).toBe(0x47);
     });
 
-    it('tests all 56 frame rectangles against each other: 0 overlaps and >= 4px spacing between separated frames', () => {
+    it('tests all 59 frame rectangles against each other: 0 overlaps and >= 4px spacing between separated frames', () => {
       const atlas = JSON.parse(fs.readFileSync(atlasJsonPath, 'utf-8'));
       const frames = atlas.frames;
       const names = Object.keys(frames);
 
-      expect(names.length).toBe(56);
+      expect(names.length).toBe(59);
 
       const frameRects = names.map(name => {
         const fr = frames[name].frame;
@@ -53,13 +53,13 @@ describe('Adversarial Empirical Challenge Suite (Challenger R3-1)', () => {
         };
       });
 
-      // 1. Check all bounds are within sheet dimensions (1024x1024)
+      // 1. Check all bounds are within sheet dimensions (2048x1024)
       for (const rect of frameRects) {
         expect(rect.x).toBeGreaterThanOrEqual(0);
         expect(rect.y).toBeGreaterThanOrEqual(0);
         expect(rect.w).toBeGreaterThan(0);
         expect(rect.h).toBeGreaterThan(0);
-        expect(rect.right).toBeLessThanOrEqual(1024);
+        expect(rect.right).toBeLessThanOrEqual(2048);
         expect(rect.bottom).toBeLessThanOrEqual(1024);
       }
 
@@ -235,10 +235,15 @@ describe('Adversarial Empirical Challenge Suite (Challenger R3-1)', () => {
       // Verifies this.load.atlas is invoked
       expect(content).toContain("this.load.atlas('atlas', 'assets/atlas.png', 'assets/atlas.json')");
 
-      // Verifies canvas texture registration in create()
+      // Verifies canvas texture registration in create() for all portrait & landscape backdrops
       expect(content).toContain("const canvasTex = this.textures.createCanvas(frameName, frame.width, frame.height)");
       expect(content).toContain("canvasTex.drawFrame('atlas', frameName, 0, 0)");
-      expect(content).toContain("['background', 'castle-exterior', 'castle-interior']");
+      expect(content).toContain("'background'");
+      expect(content).toContain("'castle-exterior'");
+      expect(content).toContain("'castle-interior'");
+      expect(content).toContain("'background-landscape'");
+      expect(content).toContain("'castle-exterior-landscape'");
+      expect(content).toContain("'castle-interior-landscape'");
     });
   });
 
@@ -250,18 +255,10 @@ describe('Adversarial Empirical Challenge Suite (Challenger R3-1)', () => {
       const menuScenePath = path.join(rootDir, 'src/scenes/MenuScene.ts');
       const content = fs.readFileSync(menuScenePath, 'utf-8');
 
-      // 1. Comfort Settings button (replaced duplicate top-left Orchard button)
-      expect(content).toContain('settingsBtn.setSize(48, 48)');
-      // 2. Castle button
-      expect(content).toContain('castleBtn.setSize(80, 48)');
-      // 3. Sound toggle button
-      expect(content).toContain('this.soundButton.setDisplaySize(48, 48)');
-      // 4. Topic tabs container
-      expect(content).toContain('tabContainer.setSize(tabWidth - 8, 48)');
-      // 5. Level card container
-      expect(content).toContain('levelCard.setSize(400, 90)');
-      // 6. Bottom orchard button
-      expect(content).toContain('orchardBottomBtn.setSize(330, 48)');
+      // Uses shared crisp >= 48px icon & pill button builders
+      expect(content).toContain('createCrispIconButton');
+      expect(content).toContain('createPillButton');
+      expect(content).toContain('Math.max(48,');
 
       // Verify no sub-48px setSize calls exist in MenuScene
       const setSizeMatches = [...content.matchAll(/\.setSize\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)/g)];
@@ -277,32 +274,15 @@ describe('Adversarial Empirical Challenge Suite (Challenger R3-1)', () => {
       const castleScenePath = path.join(rootDir, 'src/scenes/CastleScene.ts');
       const content = fs.readFileSync(castleScenePath, 'utf-8');
 
-      // 1. Back button container
-      expect(content).toContain('backBtn.setSize(88, 48)');
-      // 2. Tab toggle buttons
-      expect(content).toContain('this.add.rectangle(0, 0, 190, 48,');
-      // 3. Royal marketplace bottom button
-      expect(content).toContain('marketBtn.setSize(280, 48)');
-      // 4. Close button
+      // Uses shared crisp >= 48px icon & pill button builders + >= 48px modal controls
+      expect(content).toContain('createCrispIconButton');
+      expect(content).toContain('createPillButton');
       expect(content).toContain('btn.setSize(48, 48)');
-      expect(content).toContain('bg.fillCircle(0, 0, 24)'); // 48px diameter
-      // 5. Shop button in empty modal
       expect(content).toContain('shopBtn.setSize(220, 48)');
-      // 6. Place item button
       expect(content).toContain('placeBtn.setSize(96, 48)');
-      // 7. Swap item button
       expect(content).toContain('swapBtn.setSize(230, 48)');
-      // 8. Remove item button
       expect(content).toContain('removeBtn.setSize(230, 48)');
-      // 9. Return from market button
-      expect(content).toContain('returnBtn.setSize(240, 48)');
-      // 10. Buy button in marketplace
-      expect(content).toContain('buyBtn.setSize(btnW, btnH)');
-      expect(content).toContain('const btnW = 96;');
-      expect(content).toContain('const btnH = 48;');
-      // 11. Empty slot container
       expect(content).toContain('container.setSize(90, 50)');
-      // 12. Occupied slot container
       expect(content).toContain('container.setSize(targetSize, targetSize + 24)');
 
       // Verify no setSize calls with dimensions < 48 exist in CastleScene

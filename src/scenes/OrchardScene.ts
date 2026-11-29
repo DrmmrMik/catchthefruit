@@ -9,6 +9,9 @@ export interface OrchardSceneData {
 }
 
 export class OrchardScene extends Phaser.Scene {
+  private orchardView?: OrchardView;
+  private resizeHandler?: () => void;
+
   constructor() {
     super({ key: 'OrchardScene' });
   }
@@ -16,7 +19,7 @@ export class OrchardScene extends Phaser.Scene {
   create(data: OrchardSceneData = {}): void {
     this.cameras.main.setBackgroundColor('#f0fdf4');
 
-    new OrchardView(this, {
+    this.orchardView = new OrchardView(this, {
       topic: data.topic || 'phonics',
       onSelectLevel: (topic: string, levelNumber: number) => {
         audioService.playClick();
@@ -28,6 +31,18 @@ export class OrchardScene extends Phaser.Scene {
       onHome: () => {
         audioService.playClick();
         this.scene.start('MenuScene');
+      }
+    });
+
+    this.resizeHandler = () => {
+      if (this.scene.isActive('OrchardScene') && this.orchardView) {
+        this.orchardView.relayout();
+      }
+    };
+    this.scale?.on?.('resize', this.resizeHandler);
+    this.events.once('shutdown', () => {
+      if (this.resizeHandler) {
+        this.scale?.off?.('resize', this.resizeHandler);
       }
     });
   }

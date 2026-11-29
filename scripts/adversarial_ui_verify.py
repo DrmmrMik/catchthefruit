@@ -57,8 +57,9 @@ def test_source_code_invariants():
     tc_path = os.path.join(ROOT_DIR, "src/ui/TeachingCard.ts")
     hud_path = os.path.join(ROOT_DIR, "src/ui/HUD.ts")
     ov_path = os.path.join(ROOT_DIR, "src/ui/OrchardView.ts")
+    theme_path = os.path.join(ROOT_DIR, "src/ui/theme.ts")
 
-    for path, name in [(tc_path, "TeachingCard"), (hud_path, "HUD"), (ov_path, "OrchardView")]:
+    for path, name in [(tc_path, "TeachingCard"), (hud_path, "HUD"), (ov_path, "OrchardView"), (theme_path, "theme")]:
         if not os.path.exists(path):
             fail(f"Missing {name} at: {path}")
             return
@@ -69,20 +70,22 @@ def test_source_code_invariants():
         hud_code = f.read()
     with open(ov_path, "r", encoding="utf-8") as f:
         ov_code = f.read()
+    with open(theme_path, "r", encoding="utf-8") as f:
+        theme_code = f.read()
 
     # 1.1 TeachingCard Resume Button Touch Target Dimensions
-    if "setSize(240, 54)" in tc_code and "width: 240, height: 54" in tc_code:
+    if "width: 240," in tc_code and "height: 54," in tc_code and "width: 240, height: 54" in tc_code:
         log("  [PASS] TeachingCard resume button explicitly sized to 240x54px (>= 48px)")
     else:
         fail("TeachingCard resume button missing explicit 240x54px dimensions")
 
-    if "fillRoundedRect(-120, -27, 240, 54, 16)" in tc_code:
-        log("  [PASS] TeachingCard resume button background geometry matches 240x54px container size")
+    if "createPillButton" in tc_code and "Math.max(48" in theme_code:
+        log("  [PASS] TeachingCard resume button uses shared crisp pill button enforcing >= 48px")
     else:
-        fail("TeachingCard resume button background geometry does not match 240x54px")
+        fail("TeachingCard resume button missing crisp pill button geometry")
 
     # 1.2 TeachingCard Listen Button Dimensions
-    if "setSize(150, 48)" in tc_code:
+    if "width: 150," in tc_code and "height: 48," in tc_code:
         log("  [PASS] TeachingCard listen button explicitly sized to 150x48px (>= 48px)")
     else:
         fail("TeachingCard listen button missing explicit 150x48px dimensions")
@@ -100,23 +103,26 @@ def test_source_code_invariants():
         fail("TeachingCard dismiss() does not invoke resetConsecutiveMistakes()")
 
     # 1.5 HUD Button Touch Targets
-    if "setDisplaySize(64, 64)" in hud_code and "btn-pause" in hud_code and "btn-sound" in hud_code:
-        log("  [PASS] HUD pause and sound buttons explicitly set to 64x64px (>= 48px)")
+    if "createCrispIconButton" in hud_code and "size: 52" in hud_code and "icon: 'pause'" in hud_code:
+        log("  [PASS] HUD pause and sound buttons use crisp 52x52px vector controls (>= 48px)")
     else:
-        fail("HUD pause or sound button missing 64x64px touch dimensions")
+        fail("HUD pause or sound button missing crisp >= 48px touch dimensions")
 
     # 1.6 OrchardView Level Card Dimensions
-    if "cardWidth = 430" in ov_code and "cardHeight = 72" in ov_code:
-        log("  [PASS] OrchardView level cards sized to 430x72px (>= 48px)")
+    if "Math.max(48, cardHeight)" in ov_code and "Math.max(54," in ov_code:
+        log("  [PASS] OrchardView level cards enforce >= 54px touch height (>= 48px)")
     else:
         fail("OrchardView level cards do not meet 48px minimum touch dimensions")
 
-    # 1.7 Lexend Typography
-    for code, name in [(tc_code, "TeachingCard"), (hud_code, "HUD"), (ov_code, "OrchardView")]:
-        if "Lexend" in code:
-            log(f"  [PASS] {name} uses Lexend font family")
-        else:
-            fail(f"{name} missing Lexend font family reference")
+    # 1.7 Lexend Typography (via shared createCrispText in theme.ts)
+    if "Lexend" in theme_code:
+        for code, name in [(tc_code, "TeachingCard"), (hud_code, "HUD"), (ov_code, "OrchardView")]:
+            if "createCrispText" in code or "Lexend" in code:
+                log(f"  [PASS] {name} uses HiDPI Lexend typography via createCrispText")
+            else:
+                fail(f"{name} missing Lexend font family reference")
+    else:
+        fail("theme.ts missing Lexend font family reference")
 
 # ---------------------------------------------------------------------------
 # Test 2: Color Contrast Ratios (WCAG AAA Standards)

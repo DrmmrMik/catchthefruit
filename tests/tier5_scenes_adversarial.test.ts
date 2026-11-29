@@ -942,16 +942,26 @@ describe('Tier 5 Adversarial Coverage Hardening: UI & Scene Subsystems', () => {
       progress = await testStorage.getProgress();
       expect(progress.placedDecorations.inside['wall']).toBe('royal_mirror');
 
-      // Re-render and verify slot coordinates
+      // Re-render and verify slot coordinates stay strictly inside viewport bounds
       (castle as any).renderSlots();
       const outsideContainers = (castle as any).slotContainers as MockContainer[];
-      const rightSlotContainer = outsideContainers.find(c => c.x === 390 && c.y === 575);
-      expect(rightSlotContainer).toBeDefined();
+      expect(outsideContainers.length).toBe(5);
+      for (const c of outsideContainers) {
+        expect(c.x).toBeGreaterThanOrEqual(50);
+        expect(c.x).toBeLessThanOrEqual(430);
+        expect(c.y).toBeGreaterThanOrEqual(100);
+        expect(c.y).toBeLessThanOrEqual(660);
+      }
 
       (castle as any).switchView('inside');
       const insideContainers = (castle as any).slotContainers as MockContainer[];
-      const wallSlotContainer = insideContainers.find(c => c.x === 90 && c.y === 310);
-      expect(wallSlotContainer).toBeDefined();
+      expect(insideContainers.length).toBe(5);
+      for (const c of insideContainers) {
+        expect(c.x).toBeGreaterThanOrEqual(50);
+        expect(c.x).toBeLessThanOrEqual(430);
+        expect(c.y).toBeGreaterThanOrEqual(100);
+        expect(c.y).toBeLessThanOrEqual(660);
+      }
     });
 
     it('enforces coin balance deductions and prevents duplicate purchases under rapid clicks', async () => {
@@ -1077,20 +1087,18 @@ describe('Tier 5 Adversarial Coverage Hardening: UI & Scene Subsystems', () => {
       const pauseSize = hud.getPauseButtonSize();
       expect(pauseSize.width).toBeGreaterThanOrEqual(48);
       expect(pauseSize.height).toBeGreaterThanOrEqual(48);
-      expect(pauseSize.width).toBe(64);
-      expect(pauseSize.height).toBe(64);
+      expect(pauseSize.width).toBe(52);
+      expect(pauseSize.height).toBe(52);
 
       const soundSize = hud.getSoundButtonSize();
       expect(soundSize.width).toBeGreaterThanOrEqual(48);
       expect(soundSize.height).toBeGreaterThanOrEqual(48);
-      expect(soundSize.width).toBe(64);
-      expect(soundSize.height).toBe(64);
+      expect(soundSize.width).toBe(52);
+      expect(soundSize.height).toBe(52);
 
       const banner = (hud as any).bannerContainer as MockContainer;
-      expect(banner.width).toBeGreaterThanOrEqual(48);
+      expect(banner.width).toBeGreaterThanOrEqual(400);
       expect(banner.height).toBeGreaterThanOrEqual(48);
-      expect(banner.width).toBe(450);
-      expect(banner.height).toBe(64);
       expect(banner.isInteractive).toBe(true);
     });
 
@@ -1163,8 +1171,8 @@ describe('Tier 5 Adversarial Coverage Hardening: UI & Scene Subsystems', () => {
       const homeBtn = (orchard as any).homeButton as MockImage;
       expect(homeBtn.displayWidth).toBeGreaterThanOrEqual(48);
       expect(homeBtn.displayHeight).toBeGreaterThanOrEqual(48);
-      expect(homeBtn.displayWidth).toBe(64);
-      expect(homeBtn.displayHeight).toBe(64);
+      expect(homeBtn.displayWidth).toBe(52);
+      expect(homeBtn.displayHeight).toBe(52);
 
       // Topic tabs
       const tabs = (orchard as any).topicTabContainers as Map<string, MockContainer>;
@@ -1181,8 +1189,8 @@ describe('Tier 5 Adversarial Coverage Hardening: UI & Scene Subsystems', () => {
       const card = levelCards.getAt(0) as MockContainer;
       expect(card.width).toBeGreaterThanOrEqual(48);
       expect(card.height).toBeGreaterThanOrEqual(48);
-      expect(card.width).toBe(430);
-      expect(card.height).toBe(72);
+      expect(card.width).toBeGreaterThanOrEqual(400);
+      expect(card.height).toBeGreaterThanOrEqual(54);
     });
 
     it('GameScene fruit touch targets, pause overlay buttons and touch drag zone satisfy >= 48px', () => {

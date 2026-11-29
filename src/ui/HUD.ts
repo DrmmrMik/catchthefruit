@@ -1,17 +1,17 @@
 /**
- * HUD - Heads-Up Display for Catch the Fruit
- * 
+ * HUD - Crisp HiDPI, Dual-Orientation Heads-Up Display for Catch the Fruit
+ *
  * Satisfies:
- * - Top prompt banner displaying current target (e.g. "Catch: beach (/ē/ sound)", "Catch: re + play").
- * - Score counter, combo streak counter with dynamic visual feedback.
- * - 3 star badges using packed texture atlas frames ('star-full', 'star-empty').
- * - Pause button (64x64px, frame 'btn-pause', touch target >= 48px).
- * - Sound toggle button (64x64px, frame 'btn-sound' / 'btn-sound-off', touch target >= 48px).
- * - Conforming to WCAG AAA color contrast standards (contrast ratio >= 7:1).
- * - Interactive prompt banner to re-hear spoken instructions via TTS.
+ * - Responsive portrait & landscape layout (`layout(width, height)`).
+ * - Crisp HiDPI vector-drawn Pause & Sound toggle buttons (touch target >= 48px).
+ * - Top prompt banner displaying current target with speaker cue to re-hear TTS.
+ * - Score counter, combo streak pill, and 3 star badges from the packed atlas.
+ * - WCAG AAA color contrast standards (contrast ratio >= 7:1).
  */
 import Phaser from 'phaser';
 import { IAudioSynthesizer, audioService } from '../services/audio.service';
+import { getViewportMetrics } from './layout';
+import { THEME_COLORS, createCrispIconButton, createCrispText } from './theme';
 
 export interface HUDConfig {
   score?: number;
@@ -38,15 +38,20 @@ export class HUD extends Phaser.GameObjects.Container {
   private currentSubtext: string = '';
   private muted: boolean = false;
 
-  private pauseButton!: Phaser.GameObjects.Image;
-  private soundButton!: Phaser.GameObjects.Image;
+  private topBarScrim!: Phaser.GameObjects.Graphics;
+  private pauseButtonContainer!: Phaser.GameObjects.Container;
+  private soundButtonContainer!: Phaser.GameObjects.Container;
+  private setSoundIconFn!: (kind: 'sound-on' | 'sound-off') => void;
   private starSprites: Phaser.GameObjects.Image[] = [];
+  private scorePillContainer!: Phaser.GameObjects.Container;
+  private scorePillBg!: Phaser.GameObjects.Graphics;
   private scoreText!: Phaser.GameObjects.Text;
   private comboText!: Phaser.GameObjects.Text;
   private bannerContainer!: Phaser.GameObjects.Container;
   private bannerGraphics!: Phaser.GameObjects.Graphics;
   private promptText!: Phaser.GameObjects.Text;
   private subtextText!: Phaser.GameObjects.Text;
+  private speakerChip!: Phaser.GameObjects.Container;
 
   constructor(scene: Phaser.Scene, config: HUDConfig = {}) {
     super(scene, 0, 0);
@@ -68,112 +73,132 @@ export class HUD extends Phaser.GameObjects.Container {
   }
 
   private buildHUD(scene: Phaser.Scene): void {
-    // 1. Pause Button (64x64px, top-left at x=42, y=40, touch area >= 48px)
-    this.pauseButton = scene.add.image(42, 40, this.atlasKey, 'btn-pause');
-    this.pauseButton.setDisplaySize(64, 64);
-    this.pauseButton.setInteractive({ useHandCursor: true });
-    this.pauseButton.on('pointerdown', () => {
-      this.audio.playClick();
-      if (this.config.onPause) {
-        this.config.onPause();
+    const viewW = scene.cameras?.main?.width || 480;
+    const viewH = scene.cameras?.main?.height || 800;
+
+    // Subtle soft gradient band behind top utility controls
+    this.topBarScrim = scene.add.graphics();
+    this.add(this.topBarScrim);
+
+    // 1. Crisp Vector Pause Button (52x52px >= 48px touch target)
+    const pauseCtrl = createCrispIconButton(scene, {
+      x: 38,
+      y: 36,
+      size: 52,
+      icon: 'pause',
+      fillColor: THEME_COLORS.white,
+      borderColor: THEME_COLORS.skyPrimary,
+      iconColor: THEME_COLORS.skyDeep,
+      onClick: () => {
+        this.audio.playClick();
+        if (this.config.onPause) {
+          this.config.onPause();
+        }
+        this.emit('pause');
       }
-      this.emit('pause');
     });
-    this.add(this.pauseButton);
+    this.pauseButtonContainer = pauseCtrl.container;
+    this.add(this.pauseButtonContainer);
 
-    // 2. Sound Toggle Button (64x64px, x=114, y=40, touch area >= 48px)
-    const soundFrame = this.muted ? 'btn-sound-off' : 'btn-sound';
-    this.soundButton = scene.add.image(114, 40, this.atlasKey, soundFrame);
-    this.soundButton.setDisplaySize(64, 64);
-    this.soundButton.setInteractive({ useHandCursor: true });
-    this.soundButton.on('pointerdown', () => {
-      this.toggleSound();
+    // 2. Crisp Vector Sound Toggle Button (52x52px >= 48px touch target)
+    const soundCtrl = createCrispIconButton(scene, {
+      x: 100,
+      y: 36,
+      size: 52,
+      icon: this.muted ? 'sound-off' : 'sound-on',
+      fillColor: THEME_COLORS.white,
+      borderColor: THEME_COLORS.skyPrimary,
+      iconColor: THEME_COLORS.skyDeep,
+      onClick: () => {
+        this.toggleSound();
+      }
     });
-    this.add(this.soundButton);
+    this.soundButtonContainer = soundCtrl.container;
+    this.setSoundIconFn = (kind) => soundCtrl.setIcon(kind);
+    this.add(this.soundButtonContainer);
 
-    // 3. 3 Star Badges (x=195, 235, 275, y=40)
-    const starXPositions = [195, 235, 275];
-    this.starSprites = starXPositions.map((x, index) => {
+    // 3. 3 Star Badges from packed atlas
+    this.starSprites = [0, 1, 2].map((index) => {
       const frame = index < this.stars ? 'star-full' : 'star-empty';
-      const star = scene.add.image(x, 40, this.atlasKey, frame);
-      star.setDisplaySize(36, 36);
+      const star = scene.add.image(0, 36, this.atlasKey, frame);
+      star.setDisplaySize(32, 32);
       this.add(star);
       return star;
     });
 
-    // 4. Score Counter (Right aligned at x=455, y=28)
-    this.scoreText = scene.add.text(455, 28, `${this.score}`, {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '24px',
-      color: '#0f172a', // Slate 900 (WCAG AAA contrast on light blue)
-      stroke: '#ffffff',
-      strokeThickness: 3,
-      align: 'right'
-    });
-    this.scoreText.setOrigin(1, 0.5);
-    this.add(this.scoreText);
+    // 4. Score & Combo Pill (Right-aligned)
+    this.scorePillContainer = scene.add.container(0, 36);
+    this.scorePillBg = scene.add.graphics();
+    this.scorePillBg.fillStyle(0xffffff, 0.94);
+    this.scorePillBg.lineStyle(2, THEME_COLORS.skyPrimary, 1);
+    this.scorePillBg.fillRoundedRect(-116, -22, 116, 44, 16);
+    this.scorePillBg.strokeRoundedRect(-116, -22, 116, 44, 16);
 
-    // 5. Combo Streak Indicator (Right aligned at x=455, y=52)
-    this.comboText = scene.add.text(455, 52, this.getComboString(), {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '14px',
-      color: '#b45309', // Amber 700 (WCAG AAA contrast)
+    this.scoreText = createCrispText(scene, -14, -4, `${this.score}`, {
+      fontSize: '20px',
+      color: '#0f172a',
+      fontStyle: 'bold',
       align: 'right'
-    });
-    this.comboText.setOrigin(1, 0.5);
+    }).setOrigin(1, 0.5);
+
+    this.comboText = createCrispText(scene, -14, 14, this.getComboString(), {
+      fontSize: '11px',
+      color: '#b45309',
+      fontStyle: 'bold',
+      align: 'right'
+    }).setOrigin(1, 0.5);
     this.comboText.setVisible(this.combo >= 2);
-    this.add(this.comboText);
 
-    // 6. Top Prompt Banner (Centered at x=240, y=114)
+    this.scorePillContainer.add([this.scorePillBg, this.scoreText, this.comboText]);
+    this.add(this.scorePillContainer);
+
+    // 5. Interactive Prompt Banner
     this.buildPromptBanner(scene);
+
+    // Apply responsive coordinates for current viewport
+    this.layout(viewW, viewH);
   }
 
   private buildPromptBanner(scene: Phaser.Scene): void {
-    const bannerW = 450;
-    const bannerH = 64;
-    const centerX = 240;
-    const centerY = 114;
-
-    this.bannerContainer = scene.add.container(centerX, centerY);
+    this.bannerContainer = scene.add.container(240, 108);
 
     this.bannerGraphics = scene.add.graphics();
-    this.renderBannerGraphics(bannerW, bannerH);
     this.bannerContainer.add(this.bannerGraphics);
 
-    // Main Prompt Text (Lexend, 20px, Sky 900 for WCAG AAA >= 7:1)
-    const promptY = this.currentSubtext ? -10 : 0;
-    this.promptText = scene.add.text(0, promptY, this.currentPrompt, {
-      fontFamily: 'Lexend, system-ui, sans-serif',
+    const promptY = this.currentSubtext ? -9 : 0;
+    this.promptText = createCrispText(scene, -14, promptY, this.currentPrompt, {
       fontSize: '19px',
-      color: '#0c4a6e', // Sky 900
+      color: '#0c4a6e',
+      fontStyle: 'bold',
       align: 'center',
-      wordWrap: { width: 420, useAdvancedWrap: true }
-    });
-    this.promptText.setOrigin(0.5, 0.5);
+      wordWrap: { width: 380, useAdvancedWrap: true }
+    }).setOrigin(0.5, 0.5);
     this.bannerContainer.add(this.promptText);
 
-    // Subtext (Phonetics/Rule hints in Lexend 14px, Sky 700)
-    this.subtextText = scene.add.text(0, 15, this.currentSubtext, {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '14px',
-      color: '#0369a1', // Sky 700
+    this.subtextText = createCrispText(scene, -14, 16, this.currentSubtext, {
+      fontSize: '13px',
+      color: '#0369a1',
+      fontStyle: 'bold',
       align: 'center'
-    });
-    this.subtextText.setOrigin(0.5, 0.5);
+    }).setOrigin(0.5, 0.5);
     this.subtextText.setVisible(Boolean(this.currentSubtext));
     this.bannerContainer.add(this.subtextText);
 
-    // Audible cue icon signaling banner can be tapped to re-hear prompt via TTS
-    const speakerCue = scene.add.text(bannerW / 2 - 22, 0, '🔊', {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '18px',
+    // Clean speaker chip on right edge of prompt banner
+    this.speakerChip = scene.add.container(190, 0);
+    const chipBg = scene.add.graphics();
+    chipBg.fillStyle(THEME_COLORS.skySoft, 1);
+    chipBg.lineStyle(1.5, THEME_COLORS.skyPrimary, 0.7);
+    chipBg.fillRoundedRect(-18, -18, 36, 36, 18);
+    chipBg.strokeRoundedRect(-18, -18, 36, 36, 18);
+    const speakerIcon = createCrispText(scene, 0, 0, '🔊', {
+      fontSize: '16px',
       color: '#0369a1'
-    });
-    speakerCue.setOrigin(0.5, 0.5);
-    this.bannerContainer.add(speakerCue);
+    }).setOrigin(0.5);
+    this.speakerChip.add([chipBg, speakerIcon]);
+    this.bannerContainer.add(this.speakerChip);
 
-    // Make banner interactive: tapping banner gives tactile click and visual pulse
-    this.bannerContainer.setSize(bannerW, bannerH);
+    this.bannerContainer.setSize(440, 62);
     this.bannerContainer.setInteractive({ useHandCursor: true });
     this.bannerContainer.on('pointerdown', () => {
       this.audio.playClick();
@@ -191,38 +216,94 @@ export class HUD extends Phaser.GameObjects.Container {
     this.add(this.bannerContainer);
   }
 
+  /**
+   * Reflows HUD controls and prompt banner cleanly for any portrait or landscape viewport.
+   */
+  public layout(viewWidth: number, viewHeight: number): void {
+    const metrics = getViewportMetrics(viewWidth, viewHeight);
+    const { width, isCompactHeight, safePadding } = metrics;
+    const topY = isCompactHeight ? 30 : 36;
+
+    // Soft sky scrim along top edge for clarity over illustrated clouds/trees
+    this.topBarScrim.clear();
+    this.topBarScrim.fillStyle(0x0c4a6e, 0.22);
+    this.topBarScrim.fillRoundedRect(0, 0, width, isCompactHeight ? 58 : 68, 0);
+
+    this.pauseButtonContainer.x = safePadding + 26;
+    this.pauseButtonContainer.y = topY;
+    this.soundButtonContainer.x = safePadding + 86;
+    this.soundButtonContainer.y = topY;
+    this.scorePillContainer.x = width - safePadding;
+    this.scorePillContainer.y = topY;
+
+    // Center 3 stars between left buttons and right score pill
+    const leftEdge = safePadding + 124;
+    const rightEdge = width - safePadding - 126;
+    const starCenterX = Math.round((leftEdge + rightEdge) / 2);
+    const starSpacing = rightEdge - leftEdge > 150 ? 36 : 30;
+    this.starSprites.forEach((star, i) => {
+      star.x = starCenterX + (i - 1) * starSpacing;
+      star.y = topY;
+      star.setDisplaySize(isCompactHeight ? 28 : 32, isCompactHeight ? 28 : 32);
+    });
+
+    // Prompt banner centered below top bar — dynamically tall enough for 2-line prompts + subtext
+    const bannerW = Math.min(width - safePadding * 2, metrics.isLandscape ? 640 : 456);
+    const promptFont = isCompactHeight ? '16px' : width < 430 ? '16px' : '18px';
+    if (typeof this.promptText.setWordWrapWidth === 'function') {
+      this.promptText.setWordWrapWidth(bannerW - 84, true);
+    }
+    if (typeof this.promptText.setFontSize === 'function') {
+      this.promptText.setFontSize(promptFont);
+    }
+
+    const measuredPromptH = Math.ceil(this.promptText.height || 24);
+    const bannerH = Math.max(isCompactHeight ? 58 : 70, measuredPromptH + (this.currentSubtext ? 34 : 22));
+    const bannerY = (isCompactHeight ? 62 : 74) + Math.round(bannerH / 2);
+
+    this.bannerContainer.x = Math.round(width / 2);
+    this.bannerContainer.y = bannerY;
+    this.renderBannerGraphics(bannerW, bannerH);
+    this.bannerContainer.setSize(bannerW, bannerH);
+    if (this.bannerContainer.input && this.bannerContainer.input.hitArea instanceof Phaser.Geom.Rectangle) {
+      this.bannerContainer.input.hitArea.setTo(-bannerW / 2, -bannerH / 2, bannerW, bannerH);
+    }
+
+    this.promptText.x = -18;
+    this.promptText.y = this.currentSubtext ? -10 : 0;
+
+    this.subtextText.x = -18;
+    this.subtextText.y = Math.round(bannerH / 2 - 13);
+    this.speakerChip.x = Math.round(bannerW / 2 - 28);
+    this.speakerChip.y = 0;
+  }
+
   private renderBannerGraphics(w: number, h: number): void {
     this.bannerGraphics.clear();
 
-    // Drop shadow
-    this.bannerGraphics.fillStyle(0x000000, 0.15);
-    this.bannerGraphics.fillRoundedRect(-w / 2 + 2, -h / 2 + 3, w, h, 16);
+    // Soft elevation shadow
+    this.bannerGraphics.fillStyle(0x0f172a, 0.16);
+    this.bannerGraphics.fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, 18);
 
-    // Banner Background (Pure white for pristine contrast)
-    this.bannerGraphics.fillStyle(0xffffff, 1.0);
-    this.bannerGraphics.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
+    // Warm pure white fill for WCAG AAA contrast
+    this.bannerGraphics.fillStyle(0xffffff, 0.98);
+    this.bannerGraphics.fillRoundedRect(-w / 2, -h / 2, w, h, 18);
 
-    // Border (Sky 600, 3px)
-    this.bannerGraphics.lineStyle(3, 0x0284c7, 1.0);
-    this.bannerGraphics.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
+    // Sky 600 border
+    this.bannerGraphics.lineStyle(2.5, THEME_COLORS.skyPrimary, 1.0);
+    this.bannerGraphics.strokeRoundedRect(-w / 2, -h / 2, w, h, 18);
   }
 
   private getComboString(): string {
-    return this.combo >= 2 ? `${this.combo}x COMBO! 🔥` : '';
+    return this.combo >= 2 ? `${this.combo}x COMBO!` : '';
   }
 
-  /**
-   * Speaks the current prompt text via AudioService
-   */
   public speakPrompt(): void {
     this.audio.playClick();
     const fullText = this.currentSubtext ? `${this.currentPrompt}. ${this.currentSubtext}` : this.currentPrompt;
     this.audio.speakPrompt(fullText).catch(() => {});
   }
 
-  /**
-   * Toggles audio mute state and updates sound button frame
-   */
   public toggleSound(): void {
     const newMuted = this.audio.toggleMute();
     this.setMuted(newMuted);
@@ -235,17 +316,13 @@ export class HUD extends Phaser.GameObjects.Container {
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
-    const frame = this.muted ? 'btn-sound-off' : 'btn-sound';
-    this.soundButton.setFrame(frame);
+    this.setSoundIconFn(this.muted ? 'sound-off' : 'sound-on');
   }
 
   public isMuted(): boolean {
     return this.muted;
   }
 
-  /**
-   * Updates prompt display and re-adjusts text centering
-   */
   public updatePrompt(prompt: string, subtext: string = ''): void {
     this.currentPrompt = prompt;
     this.currentSubtext = subtext;
@@ -254,8 +331,12 @@ export class HUD extends Phaser.GameObjects.Container {
     this.subtextText.setText(subtext);
     this.subtextText.setVisible(Boolean(subtext));
 
-    const promptY = subtext ? -10 : 0;
-    this.promptText.setY(promptY);
+    if (this.scene?.cameras?.main) {
+      this.layout(this.scene.cameras.main.width || 480, this.scene.cameras.main.height || 800);
+    } else {
+      const promptY = subtext ? -10 : 0;
+      this.promptText.setY(promptY);
+    }
   }
 
   public updateScore(score: number): void {
@@ -298,10 +379,10 @@ export class HUD extends Phaser.GameObjects.Container {
   }
 
   public getPauseButtonSize(): { width: number; height: number } {
-    return { width: 64, height: 64 };
+    return { width: 52, height: 52 };
   }
 
   public getSoundButtonSize(): { width: number; height: number } {
-    return { width: 64, height: 64 };
+    return { width: 52, height: 52 };
   }
 }

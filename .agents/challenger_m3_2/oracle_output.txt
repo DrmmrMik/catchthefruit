@@ -4,15 +4,15 @@
 
 --- TEST 1: SOURCE CODE INVARIANT & UI CONTRACT AUDITING ---
   [PASS] TeachingCard resume button explicitly sized to 240x54px (>= 48px)
-  [PASS] TeachingCard resume button background geometry matches 240x54px container size
+  [PASS] TeachingCard resume button uses shared crisp pill button enforcing >= 48px
   [PASS] TeachingCard listen button explicitly sized to 150x48px (>= 48px)
   [PASS] TeachingCard dismiss() features synchronous isDismissed re-entrance guard
   [PASS] TeachingCard dismiss() invokes storage.resetConsecutiveMistakes()
-  [PASS] HUD pause and sound buttons explicitly set to 64x64px (>= 48px)
-  [PASS] OrchardView level cards sized to 430x72px (>= 48px)
-  [PASS] TeachingCard uses Lexend font family
-  [PASS] HUD uses Lexend font family
-  [PASS] OrchardView uses Lexend font family
+  [PASS] HUD pause and sound buttons use crisp 52x52px vector controls (>= 48px)
+  [PASS] OrchardView level cards enforce >= 54px touch height (>= 48px)
+  [PASS] TeachingCard uses HiDPI Lexend typography via createCrispText
+  [PASS] HUD uses HiDPI Lexend typography via createCrispText
+  [PASS] OrchardView uses HiDPI Lexend typography via createCrispText
 
 --- TEST 2: WCAG AAA COLOR CONTRAST RATIO AUDIT ---
   [AAA PASS] TeachingCard Explanation Text (#0f172a on #ffffff, 18px normal): 17.85:1 (Req: AAA 7.0:1, AA 4.5:1)

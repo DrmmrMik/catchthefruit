@@ -85,9 +85,9 @@ components:
 Catch the Fruit fuses high-energy 16-bit arcade aesthetics with clean, distraction-free educational readability. Designed specifically for emerging elementary readers (Grade 2), the visual world prioritizes instantaneous legibility, crisp retro tactile feedback, and gentle positive reinforcement. Visual elements take inspiration from classic console arcade titles, rendered through a locked 16-color palette and unified texture atlas, while interface typography relies on high-contrast, dyslexia-friendly Lexend.
 
 **Key Characteristics:**
-- **High-Readability 16-Bit Pixel Art**: Retro orchard sprites and character animations rendered with nearest-neighbor clarity, strict palette harmony, and zero subpixel blur.
-- **Cognitive Clarity**: Distraction-free modal layouts, color-coded morpheme breakdowns, and high contrast compliant with WCAG AAA standards.
-- **Tactile Touch-First Controls**: Generous hitboxes ($\ge 48\text{px}$, standard $64\text{px} \times 74\text{px}$ fruit targets) optimized for small fingers and portrait mobile screens.
+- **High-Readability 16-Bit Pixel Art + Crisp HiDPI Typography**: Retro orchard sprites rendered with `NEAREST`-neighbor clarity alongside `2×–3×` HiDPI Lexend text and crisp vector-drawn storybook HUD controls.
+- **Dual-Orientation Responsiveness**: First-class portrait mobile and 2-column landscape tablet/Chromebook/desktop layouts with dedicated 16:9 landscape backdrops and identical reading-time fall pacing.
+- **Tactile Touch-First Controls**: Generous hitboxes ($\ge 48\text{px}$, standard $68\text{px} \times 82\text{px}$ fruit targets) optimized for small fingers across both orientations.
 
 ## Colors
 

@@ -14,7 +14,7 @@ describe('Texture Atlas Asset Verification', () => {
     expect(parsed).toBeDefined();
     expect(parsed.meta).toBeDefined();
     expect(parsed.meta.image).toBe('atlas.png');
-    expect(parsed.meta.size.w).toBe(1024);
+    expect(parsed.meta.size.w).toBe(2048);
     expect(parsed.meta.size.h).toBeGreaterThanOrEqual(512);
   });
 

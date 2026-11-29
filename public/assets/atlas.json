@@ -1343,15 +1343,87 @@
         "x": 0.5,
         "y": 0.5
       }
+    },
+    "background-landscape": {
+      "frame": {
+        "x": 1032,
+        "y": 8,
+        "w": 480,
+        "h": 270
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 480,
+        "h": 270
+      },
+      "sourceSize": {
+        "w": 480,
+        "h": 270
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "castle-exterior-landscape": {
+      "frame": {
+        "x": 1032,
+        "y": 286,
+        "w": 480,
+        "h": 270
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 480,
+        "h": 270
+      },
+      "sourceSize": {
+        "w": 480,
+        "h": 270
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "castle-interior-landscape": {
+      "frame": {
+        "x": 1032,
+        "y": 564,
+        "w": 480,
+        "h": 270
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 480,
+        "h": 270
+      },
+      "sourceSize": {
+        "w": 480,
+        "h": 270
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
     }
   },
   "meta": {
     "app": "CatchTheFruit-AIAtlasPacker",
-    "version": "4.0-Retro16BitLockedPalette",
+    "version": "5.0-DualOrientationCrisp",
     "image": "atlas.png",
     "format": "RGBA8888",
     "size": {
-      "w": 1024,
+      "w": 2048,
       "h": 1024
     },
     "scale": "1"

@@ -26,10 +26,9 @@ describe('Milestone 1 Infrastructure Verification', () => {
     expect(gameConfig.physics?.arcade?.fps).toBe(60);
   });
 
-  it('Phaser GameConfig enforces portrait 480x800 responsive FIT scale', () => {
-    expect(gameConfig.width).toBe(480);
-    expect(gameConfig.height).toBe(800);
-    expect(gameConfig.scale?.mode).toBe(Phaser.Scale.FIT);
+  it('Phaser GameConfig enforces responsive RESIZE scale for portrait and landscape', () => {
+    expect(gameConfig.scale?.mode).toBe(Phaser.Scale.RESIZE);
     expect(gameConfig.scale?.autoCenter).toBe(Phaser.Scale.CENTER_BOTH);
+    expect(gameConfig.render?.roundPixels).toBe(true);
   });
 });

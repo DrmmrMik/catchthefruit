@@ -19,7 +19,7 @@ describe('PWA Compliance & App Shell Verification', () => {
     expect(manifest.scope).toBe('./');
     expect(manifest.display).toBe('standalone');
     expect(manifest.display_override).toEqual(['standalone']);
-    expect(manifest.orientation).toBe('portrait');
+    expect(manifest.orientation).toBe('any');
     expect(manifest.theme_color).toBe('#0284c7');
     expect(manifest.background_color).toBe('#38bdf8');
     expect(manifest.prefer_related_applications).toBe(false);

@@ -1,32 +1,59 @@
 import Phaser from 'phaser';
 import { GradeLevel, TopicType } from '../schema/curriculum.schema';
-import { storageService, StorageService } from '../services/storage.service';
+import { storageService, StorageService, isReducedMotionActive } from '../services/storage.service';
 import { audioService } from '../services/audio.service';
 import { curriculumService } from '../services/curriculum.service';
 import { decorationService } from '../services/decoration.service';
+import { UserProgress } from '../schema/progress.schema';
+import { fitCoverRect, getViewportMetrics } from '../ui/layout';
+import {
+  THEME_COLORS,
+  TOPIC_THEMES,
+  createCrispIconButton,
+  createCrispText,
+  createPillButton,
+  drawStoryCard
+} from '../ui/theme';
 
 interface TopicOption {
   key: TopicType;
   title: string;
+  shortTitle: string;
   icon: string;
   accentColor: number;
+  borderColor: number;
 }
 
 function getTopicsForGrade(grade: GradeLevel): TopicOption[] {
   return [
-    { key: 'phonics', title: 'Phonics', icon: 'apple', accentColor: 0x0369a1 },
-    { key: 'morphology', title: grade === 'grade3' ? 'Roots & Affix' : 'Prefix & Suffix', icon: 'orange', accentColor: 0xb45309 },
-    { key: 'vocabulary', title: 'Vocabulary', icon: 'grape', accentColor: 0x6d28d9 },
-    { key: 'math', title: grade === 'grade3' ? 'Math × ÷' : 'Math 1-20', icon: 'strawberry', accentColor: 0x047857 }
+    { key: 'phonics', title: 'Phonics', shortTitle: 'Phonics', icon: 'apple', accentColor: 0x0284c7, borderColor: 0x0369a1 },
+    {
+      key: 'morphology',
+      title: grade === 'grade3' ? 'Roots & Affix' : 'Prefix & Suffix',
+      shortTitle: grade === 'grade3' ? 'Roots' : 'Prefixes',
+      icon: 'orange',
+      accentColor: 0xd97706,
+      borderColor: 0xb45309
+    },
+    { key: 'vocabulary', title: 'Vocabulary', shortTitle: 'Vocab', icon: 'grape', accentColor: 0x7c3aed, borderColor: 0x6d28d9 },
+    {
+      key: 'math',
+      title: grade === 'grade3' ? 'Math × ÷' : 'Math 1-20',
+      shortTitle: grade === 'grade3' ? 'Math ×÷' : 'Math',
+      icon: 'strawberry',
+      accentColor: 0x059669,
+      borderColor: 0x047857
+    }
   ];
 }
 
 export class MenuScene extends Phaser.Scene {
   private selectedTopic: TopicType = 'phonics';
   private selectedGrade: GradeLevel = curriculumService.getGrade();
-  private levelButtonsContainer!: Phaser.GameObjects.Container;
-  private soundButton!: Phaser.GameObjects.Image;
+  private cachedProgress?: UserProgress;
+  private rootContainer?: Phaser.GameObjects.Container;
   private settingsModal?: Phaser.GameObjects.Container;
+  private resizeHandler?: () => void;
 
   constructor() {
     super({ key: 'MenuScene' });
@@ -49,120 +76,17 @@ export class MenuScene extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
-    this.cameras.main.setBackgroundColor('#f0f9ff');
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    this.cameras.main.setBackgroundColor('#e0f2fe');
 
-    // Sync persisted grade preference if not overridden
+    // Sync persisted progress & grade preference
     const savedProgress = await storageService.getProgress();
+    this.cachedProgress = savedProgress;
     if (savedProgress.settings?.gradeLevel && savedProgress.settings.gradeLevel !== this.selectedGrade) {
       this.selectedGrade = savedProgress.settings.gradeLevel;
       curriculumService.setGrade(this.selectedGrade);
     }
 
-    // Background Image with gentle wash
-    if (this.textures.exists('background')) {
-      const bg = this.add.image(width / 2, height / 2, 'background');
-      bg.setDisplaySize(width, height);
-      bg.setAlpha(0.28);
-    }
-
-    // Header Background (2-tier layout with high-contrast backdrop)
-    const headerBg = this.add.graphics();
-    headerBg.fillStyle(0x0c4a6e, 0.95); // Sky 900 for WCAG AAA contrast
-    headerBg.fillRect(0, 0, width, 118);
-
-    // Tier 1: Utility Controls (y=26)
-    // Comfort & Accessibility Settings button (top left, x=36, y=26, hitbox >= 48px)
-    const settingsBtn = this.add.container(36, 26);
-    const settingsBg = this.add.graphics();
-    settingsBg.fillStyle(0x075985, 1);
-    settingsBg.lineStyle(1.5, 0x38bdf8, 0.9);
-    settingsBg.fillCircle(0, 0, 20);
-    settingsBg.strokeCircle(0, 0, 20);
-    const settingsIcon = this.add.text(0, 0, '⚙️', {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '18px',
-      color: '#ffffff'
-    }).setOrigin(0.5);
-    settingsBtn.add([settingsBg, settingsIcon]);
-    settingsBtn.setSize(48, 48);
-    settingsBtn.setInteractive({ useHandCursor: true });
-    settingsBtn.on('pointerdown', () => {
-      audioService.playClick();
-      this.openComfortSettingsModal();
-    });
-
-    // Castle & Marketplace button (top left, x=112, y=26, hitbox >= 48px)
-    const castleBtn = this.add.container(112, 26);
-    const castleBg = this.add.graphics();
-    castleBg.fillStyle(0xa21caf, 1); // Fuchsia 700 for WCAG AAA contrast
-    castleBg.fillRoundedRect(-40, -18, 80, 36, 16);
-    const castleLabel = this.add.text(0, 0, '🏰 Shop', {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '13px',
-      color: '#ffffff',
-      fontStyle: 'bold'
-    }).setOrigin(0.5);
-    castleBtn.add([castleBg, castleLabel]);
-    castleBtn.setSize(80, 48);
-    castleBtn.setInteractive({ useHandCursor: true });
-    castleBtn.on('pointerdown', () => {
-      audioService.playClick();
-      this.scene.start('CastleScene', { returnTo: 'MenuScene' });
-    });
-
-    // Coin Counter Badge (top right, x=356, y=26)
-    const coinBadge = this.add.container(356, 26);
-    const cbg = this.add.graphics();
-    cbg.fillStyle(0x0f172a, 0.55);
-    cbg.fillRoundedRect(-38, -16, 76, 32, 16);
-    const cIcon = this.add.image(-18, 0, 'atlas', 'coin-gold').setDisplaySize(20, 20);
-    const cTxt = this.add.text(-4, 0, `${savedProgress.coins ?? 0}`, {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '14px',
-      color: '#facc15',
-      fontStyle: 'bold'
-    }).setOrigin(0, 0.5);
-    coinBadge.add([cbg, cIcon, cTxt]);
-
-    // Zeigarnik affordability cue on Shop button if player can buy a new item
-    const coins = savedProgress.coins ?? 0;
-    const canAffordNew = decorationService
-      .getCatalog()
-      .items.some((item) => !(savedProgress.inventory ?? []).includes(item.id) && coins >= item.price);
-    if (canAffordNew && castleBtn && castleBtn.active) {
-      const badge = this.add.text(36, -14, '✨', { fontSize: '14px' }).setOrigin(0.5);
-      castleBtn.add(badge);
-    }
-
-    // Sound toggle button (top right, x=436, y=26, hitbox >= 48px)
-    const isMuted = audioService.isMuted();
-    this.soundButton = this.add.image(436, 26, 'atlas', isMuted ? 'btn-sound-off' : 'btn-sound');
-    this.soundButton.setDisplaySize(48, 48);
-    this.soundButton.setInteractive({ useHandCursor: true });
-    this.soundButton.on('pointerdown', () => {
-      const nowMuted = !audioService.isMuted();
-      audioService.setMuted(nowMuted);
-      this.soundButton.setFrame(nowMuted ? 'btn-sound-off' : 'btn-sound');
-    });
-
-    // Tier 2: Branding (y=72-100)
-    // Centered Title text "👑 Princess Penelope 🍎" at x=240, y=74
-    this.add.text(width / 2, 74, '👑 Princess Penelope 🍎', {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '24px',
-      color: '#ffffff',
-      fontStyle: 'bold'
-    }).setOrigin(0.5);
-
-    // Centered Subtitle text covering active grade Reading and Math
-    const gradeNum = this.selectedGrade === 'grade3' ? '3' : '2';
-    this.add.text(width / 2, 100, `Catch the Fruit — Grade ${gradeNum} Reading & Math`, {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '14px',
-      color: '#e0f2fe'
-    }).setOrigin(0.5);
+    this.renderMenu(savedProgress);
 
     // Keyboard ESC closes Comfort Settings modal if open
     if (typeof this.input?.keyboard?.on === 'function') {
@@ -175,12 +99,673 @@ export class MenuScene extends Phaser.Scene {
       });
     }
 
-    // Topic Selection Tabs (Horizontal row of 4 pills)
-    this.createTopicTabs();
+    // Live resize reflow for seamless portrait <-> landscape transitions
+    this.resizeHandler = () => {
+      if (this.scene.isActive('MenuScene') && this.cachedProgress) {
+        this.renderMenu(this.cachedProgress);
+        if (this.settingsModal) {
+          this.openComfortSettingsModal();
+        }
+      }
+    };
+    this.scale?.on?.('resize', this.resizeHandler);
+    this.events?.once?.('shutdown', () => {
+      if (this.resizeHandler) {
+        this.scale?.off?.('resize', this.resizeHandler);
+      }
+    });
+  }
 
-    // Level list container
-    this.levelButtonsContainer = this.add.container(0, 185);
-    await this.renderLevelButtons();
+  private renderMenu(progress: UserProgress): void {
+    if (this.rootContainer) {
+      this.rootContainer.destroy();
+    }
+
+    const metrics = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
+    const { width, height, isLandscape, isCompactHeight, safePadding } = metrics;
+    const reduced = isReducedMotionActive(progress.settings?.reducedMotion);
+
+    const root = this.add.container(0, 0);
+    this.rootContainer = root;
+
+    // 1. Aspect-Cover Royal Orchard Backdrop with soft daylight wash
+    const bgKey =
+      isLandscape && this.textures.exists('background-landscape')
+        ? 'background-landscape'
+        : this.textures.exists('background')
+          ? 'background'
+          : '';
+
+    if (bgKey) {
+      const bg = this.add.image(width / 2, height / 2, bgKey);
+      const tex = this.textures.get(bgKey).getSourceImage();
+      const cover = fitCoverRect(tex.width || (isLandscape ? 480 : 240), tex.height || (isLandscape ? 270 : 400), width, height);
+      bg.setPosition(cover.x + cover.width / 2, cover.y + cover.height / 2);
+      bg.setDisplaySize(cover.width, cover.height);
+      bg.setAlpha(0.45);
+      root.add(bg);
+    }
+
+    const wash = this.add.rectangle(width / 2, height / 2, width, height, 0xf0f9ff, 0.58);
+    root.add(wash);
+
+    // Compute progress & recommended next level
+    const levels = curriculumService.getLevelsForTopic(this.selectedTopic, this.selectedGrade);
+    let recommendedLevel = levels[0]!;
+    for (const lvl of levels) {
+      const key = StorageService.getLevelKey(this.selectedTopic, lvl.levelNumber, this.selectedGrade);
+      if (progress.unlockedLevels[key] || lvl.levelNumber === 1) {
+        recommendedLevel = lvl;
+      }
+    }
+
+    const coins = progress.coins ?? 0;
+    const canAffordNew = decorationService
+      .getCatalog()
+      .items.some((item) => !(progress.inventory ?? []).includes(item.id) && coins >= item.price);
+
+    // 2. Floating Top Utility Bar
+    const topBarY = isCompactHeight ? 30 : 36;
+    this.buildTopBar(root, width, topBarY, safePadding, coins, reduced);
+
+    const contentTop = isCompactHeight ? 62 : 76;
+    const contentW = metrics.contentMaxWidth;
+    const contentLeft = Math.round((width - contentW) / 2);
+
+    if (isLandscape) {
+      // === LANDSCAPE 2-COLUMN STORYBOOK HUB ===
+      const colGap = 18;
+      const leftW = Math.round(Math.min(340, contentW * 0.36));
+      const rightW = contentW - leftW - colGap;
+      const leftX = contentLeft;
+      const rightX = leftX + leftW + colGap;
+      const availH = height - contentTop - safePadding;
+
+      // Left Column: Princess Penelope Hero Card + Destination Cards
+      const destRowH = isCompactHeight ? 54 : 62;
+      const heroH = Math.max(180, availH - destRowH - 12);
+
+      this.buildLandscapeHeroCard(root, leftX, contentTop, leftW, heroH, recommendedLevel, isCompactHeight, reduced);
+
+      // Destination Dock (Castle Shop + Enchanted Orchard side-by-side)
+      const destY = contentTop + heroH + 12 + Math.round(destRowH / 2);
+      const halfBtnW = Math.floor((leftW - 10) / 2);
+
+      const shopBtn = createPillButton(this, {
+        x: leftX + halfBtnW / 2,
+        y: destY,
+        width: halfBtnW,
+        height: destRowH,
+        label: canAffordNew ? '🏰 Shop ✨' : '🏰 Castle',
+        fillColor: THEME_COLORS.fuchsiaPrimary,
+        borderColor: THEME_COLORS.fuchsiaDark,
+        fontSize: isCompactHeight ? '13px' : '15px',
+        reducedMotion: reduced,
+        onClick: () => this.scene.start('CastleScene', { returnTo: 'MenuScene' })
+      });
+
+      const orchardBtn = createPillButton(this, {
+        x: leftX + leftW - halfBtnW / 2,
+        y: destY,
+        width: halfBtnW,
+        height: destRowH,
+        label: '🌳 Orchard',
+        fillColor: THEME_COLORS.emeraldDeep,
+        borderColor: 0x064e3b,
+        fontSize: isCompactHeight ? '13px' : '15px',
+        reducedMotion: reduced,
+        onClick: () => this.scene.start('OrchardScene', { topic: this.selectedTopic, returnTo: 'MenuScene' })
+      });
+      root.add([shopBtn, orchardBtn]);
+
+      // Right Column: Icon-backed Topic Tabs + 2-Column Level Grid
+      const tabH = isCompactHeight ? 48 : 54;
+      this.buildTopicTabs(root, rightX, contentTop + tabH / 2, rightW, tabH, isCompactHeight);
+
+      const gridTop = contentTop + tabH + 12;
+      const gridAvailH = height - gridTop - safePadding;
+      this.buildLandscapeLevelGrid(root, rightX, gridTop, rightW, gridAvailH, levels, progress, recommendedLevel.levelNumber, isCompactHeight);
+    } else {
+      // === PORTRAIT STORYBOOK HUB ===
+      const heroH = height < 700 ? 96 : 114;
+      this.buildPortraitHeroCard(root, contentLeft, contentTop, contentW, heroH, recommendedLevel, reduced);
+
+      const tabY = contentTop + heroH + 36;
+      const tabH = 52;
+      this.buildTopicTabs(root, contentLeft, tabY, contentW, tabH, false);
+
+      const dockH = 56;
+      const dockY = height - safePadding - dockH / 2;
+      const listTop = tabY + tabH / 2 + 12;
+      const listBottom = dockY - dockH / 2 - 12;
+      this.buildPortraitLevelList(root, contentLeft, listTop, contentW, listBottom - listTop, levels, progress, recommendedLevel.levelNumber);
+
+      // Unified Bottom Destination Dock
+      const dockGap = 12;
+      const dockBtnW = Math.floor((contentW - dockGap) / 2);
+
+      const shopBtn = createPillButton(this, {
+        x: contentLeft + dockBtnW / 2,
+        y: dockY,
+        width: dockBtnW,
+        height: dockH,
+        label: canAffordNew ? '🏰 Castle Shop ✨' : '🏰 Castle Shop',
+        fillColor: THEME_COLORS.fuchsiaPrimary,
+        borderColor: THEME_COLORS.fuchsiaDark,
+        fontSize: '14px',
+        reducedMotion: reduced,
+        onClick: () => this.scene.start('CastleScene', { returnTo: 'MenuScene' })
+      });
+
+      const orchardBtn = createPillButton(this, {
+        x: contentLeft + contentW - dockBtnW / 2,
+        y: dockY,
+        width: dockBtnW,
+        height: dockH,
+        label: '🌳 My Orchard',
+        fillColor: THEME_COLORS.emeraldDeep,
+        borderColor: 0x064e3b,
+        fontSize: '14px',
+        reducedMotion: reduced,
+        onClick: () => this.scene.start('OrchardScene', { topic: this.selectedTopic, returnTo: 'MenuScene' })
+      });
+
+      root.add([shopBtn, orchardBtn]);
+    }
+  }
+
+  private buildTopBar(
+    root: Phaser.GameObjects.Container,
+    width: number,
+    y: number,
+    pad: number,
+    coins: number,
+    reduced: boolean
+  ): void {
+    // Crisp Settings Button (top-left)
+    const settingsCtrl = createCrispIconButton(this, {
+      x: pad + 26,
+      y,
+      size: 48,
+      icon: 'settings',
+      fillColor: THEME_COLORS.white,
+      borderColor: THEME_COLORS.skyPrimary,
+      iconColor: THEME_COLORS.skyDeep,
+      reducedMotion: reduced,
+      onClick: () => {
+        audioService.playClick();
+        this.openComfortSettingsModal();
+      }
+    });
+    root.add(settingsCtrl.container);
+
+    // Subtle Grade Indicator Pill (clickable to open Settings)
+    const gradeNum = this.selectedGrade === 'grade3' ? '3' : '2';
+    const gradePill = this.add.container(pad + 108, y);
+    const gpBg = this.add.graphics();
+    gpBg.fillStyle(0xffffff, 0.94);
+    gpBg.lineStyle(2, THEME_COLORS.skyPrimary, 0.8);
+    gpBg.fillRoundedRect(-48, -18, 96, 36, 18);
+    gpBg.strokeRoundedRect(-48, -18, 96, 36, 18);
+    const gpTxt = createCrispText(this, 0, 0, `Grade ${gradeNum}`, {
+      fontSize: '13px',
+      color: '#0c4a6e',
+      fontStyle: 'bold'
+    }).setOrigin(0.5);
+    gradePill.add([gpBg, gpTxt]);
+    gradePill.setSize(96, 48);
+    gradePill.setInteractive({ useHandCursor: true });
+    gradePill.on('pointerdown', () => {
+      audioService.playClick();
+      this.openComfortSettingsModal();
+    });
+    root.add(gradePill);
+
+    // Centered Brand Wordmark on wide screens
+    if (width >= 600) {
+      const brand = createCrispText(this, width / 2, y, 'Princess Penelope • Catch the Fruit', {
+        fontSize: '20px',
+        color: '#0c4a6e',
+        fontStyle: 'bold'
+      }).setOrigin(0.5);
+      root.add(brand);
+    }
+
+    // Crisp Sound Toggle (top-right)
+    const soundCtrl = createCrispIconButton(this, {
+      x: width - pad - 26,
+      y,
+      size: 48,
+      icon: audioService.isMuted() ? 'sound-off' : 'sound-on',
+      fillColor: THEME_COLORS.white,
+      borderColor: THEME_COLORS.skyPrimary,
+      iconColor: THEME_COLORS.skyDeep,
+      reducedMotion: reduced,
+      onClick: () => {
+        const nowMuted = !audioService.isMuted();
+        audioService.setMuted(nowMuted);
+        soundCtrl.setIcon(nowMuted ? 'sound-off' : 'sound-on');
+      }
+    });
+    root.add(soundCtrl.container);
+
+    // Glossy Coin Pill (left of sound toggle)
+    const coinPill = this.add.container(width - pad - 108, y);
+    const cbg = this.add.graphics();
+    cbg.fillStyle(THEME_COLORS.skyDeep, 0.92);
+    cbg.lineStyle(2, THEME_COLORS.gold, 1);
+    cbg.fillRoundedRect(-50, -18, 100, 36, 18);
+    cbg.strokeRoundedRect(-50, -18, 100, 36, 18);
+    const cIcon = this.add.image(-28, 0, 'atlas', 'coin-gold').setDisplaySize(22, 22);
+    const cTxt = createCrispText(this, -10, 0, `${coins}`, {
+      fontSize: '15px',
+      color: '#facc15',
+      fontStyle: 'bold'
+    }).setOrigin(0, 0.5);
+    coinPill.add([cbg, cIcon, cTxt]);
+    root.add(coinPill);
+  }
+
+  private buildPortraitHeroCard(
+    root: Phaser.GameObjects.Container,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    recommendedLevel: { levelNumber: number; name: string },
+    reduced: boolean
+  ): void {
+    const card = this.add.graphics();
+    drawStoryCard(card, x, y, w, h, {
+      radius: 22,
+      fillColor: THEME_COLORS.creamCard,
+      borderColor: THEME_COLORS.emeraldPrimary,
+      borderWidth: 2.5
+    });
+    root.add(card);
+
+    if (this.textures.exists('atlas')) {
+      const princess = this.add.sprite(x + 48, y + h / 2, 'atlas', 'princess-idle-1');
+      princess.setDisplaySize(60, 80);
+      if (!reduced && this.anims.exists('princess-idle')) {
+        princess.play('princess-idle');
+      }
+      root.add(princess);
+    }
+
+    const textX = x + 90;
+    const eyebrow = createCrispText(this, textX, y + 22, 'READY TO PLAY', {
+      fontSize: '11px',
+      color: '#047857',
+      fontStyle: 'bold'
+    }).setOrigin(0, 0.5);
+
+    const title = createCrispText(this, textX, y + h / 2 - 2, recommendedLevel.name, {
+      fontSize: '16px',
+      color: '#0f172a',
+      fontStyle: 'bold',
+      wordWrap: { width: w - 216 }
+    }).setOrigin(0, 0.5);
+
+    const sub = createCrispText(this, textX, y + h - 22, `Level ${recommendedLevel.levelNumber} • ${this.selectedTopic.toUpperCase()}`, {
+      fontSize: '12px',
+      color: '#475569'
+    }).setOrigin(0, 0.5);
+
+    const playBtn = createPillButton(this, {
+      x: x + w - 66,
+      y: y + h / 2,
+      width: 108,
+      height: 50,
+      label: 'PLAY ▶',
+      fillColor: THEME_COLORS.emeraldPrimary,
+      borderColor: THEME_COLORS.emeraldDark,
+      fontSize: '15px',
+      reducedMotion: reduced,
+      onClick: () => this.launchLevel(recommendedLevel.levelNumber)
+    });
+
+    root.add([eyebrow, title, sub, playBtn]);
+  }
+
+  private buildLandscapeHeroCard(
+    root: Phaser.GameObjects.Container,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    recommendedLevel: { levelNumber: number; name: string; description?: string },
+    isCompactHeight: boolean,
+    reduced: boolean
+  ): void {
+    const card = this.add.graphics();
+    drawStoryCard(card, x, y, w, h, {
+      radius: 24,
+      fillColor: THEME_COLORS.creamCard,
+      borderColor: THEME_COLORS.skyPrimary,
+      borderWidth: 3
+    });
+    root.add(card);
+
+    const cx = x + Math.round(w / 2);
+
+    // Vertically balanced hero layout
+    const spriteSizeH = isCompactHeight ? 74 : Math.min(126, Math.round(h * 0.28));
+    const spriteSizeW = Math.round(spriteSizeH * 0.75);
+    const spriteY = y + Math.round(h * (isCompactHeight ? 0.25 : 0.28));
+
+    const haloR = Math.round(spriteSizeH * 0.58);
+    const halo = this.add.graphics();
+    halo.fillStyle(THEME_COLORS.skySoft, 1);
+    halo.fillRoundedRect(cx - haloR, spriteY - haloR, haloR * 2, haloR * 2, haloR);
+    root.add(halo);
+
+    if (this.textures.exists('atlas')) {
+      const princess = this.add.sprite(cx, spriteY, 'atlas', 'princess-idle-1');
+      princess.setDisplaySize(spriteSizeW, spriteSizeH);
+      if (!reduced && this.anims.exists('princess-idle')) {
+        princess.play('princess-idle');
+      }
+      root.add(princess);
+    }
+
+    const textBaseY = spriteY + haloR + (isCompactHeight ? 14 : 26);
+    const eyebrow = createCrispText(this, cx, textBaseY, 'CONTINUE LEARNING', {
+      fontSize: '12px',
+      color: '#047857',
+      fontStyle: 'bold'
+    }).setOrigin(0.5);
+
+    const lvlTitle = createCrispText(this, cx, textBaseY + (isCompactHeight ? 22 : 30), recommendedLevel.name, {
+      fontSize: isCompactHeight ? '15px' : '19px',
+      color: '#0f172a',
+      fontStyle: 'bold',
+      align: 'center',
+      wordWrap: { width: w - 32 }
+    }).setOrigin(0.5, 0);
+
+    root.add([eyebrow, lvlTitle]);
+
+    if (!isCompactHeight && recommendedLevel.description && h >= 360) {
+      const descY = lvlTitle.y + (lvlTitle.height || 26) + 12;
+      const lvlDesc = createCrispText(this, cx, descY, recommendedLevel.description, {
+        fontSize: '13px',
+        color: '#475569',
+        align: 'center',
+        wordWrap: { width: w - 40 }
+      }).setOrigin(0.5, 0);
+      root.add(lvlDesc);
+    }
+
+    const playBtn = createPillButton(this, {
+      x: cx,
+      y: y + h - (isCompactHeight ? 34 : 46),
+      width: Math.min(w - 32, 240),
+      height: isCompactHeight ? 48 : 54,
+      label: `PLAY LEVEL ${recommendedLevel.levelNumber} ▶`,
+      fillColor: THEME_COLORS.emeraldPrimary,
+      borderColor: THEME_COLORS.emeraldDark,
+      fontSize: isCompactHeight ? '14px' : '16px',
+      reducedMotion: reduced,
+      onClick: () => this.launchLevel(recommendedLevel.levelNumber)
+    });
+
+    root.add(playBtn);
+  }
+
+  private buildTopicTabs(
+    root: Phaser.GameObjects.Container,
+    leftX: number,
+    centerY: number,
+    totalW: number,
+    tabH: number,
+    compact: boolean
+  ): void {
+    const topics = getTopicsForGrade(this.selectedGrade);
+    const gap = 8;
+    const tabW = Math.floor((totalW - gap * 3) / 4);
+
+    topics.forEach((topic, idx) => {
+      const tx = leftX + idx * (tabW + gap) + Math.round(tabW / 2);
+      const isSelected = this.selectedTopic === topic.key;
+
+      const tab = this.add.container(tx, centerY);
+      const bg = this.add.graphics();
+      bg.fillStyle(isSelected ? topic.accentColor : 0xffffff, 1);
+      bg.lineStyle(isSelected ? 2.5 : 1.5, topic.accentColor, 1);
+      bg.fillRoundedRect(-tabW / 2, -tabH / 2, tabW, tabH, 14);
+      bg.strokeRoundedRect(-tabW / 2, -tabH / 2, tabW, tabH, 14);
+      tab.add(bg);
+
+      const showInlineIcon = tabW >= 112 && this.textures.exists('atlas');
+      if (showInlineIcon) {
+        const icon = this.add.image(-tabW / 2 + 22, 0, 'atlas', topic.icon).setDisplaySize(26, 26);
+        const label = createCrispText(this, 10, 0, compact ? topic.shortTitle : topic.title, {
+          fontSize: tabW >= 135 ? '13px' : '12px',
+          color: isSelected ? '#ffffff' : '#0f172a',
+          fontStyle: 'bold',
+          align: 'center'
+        }).setOrigin(0.5);
+        tab.add([icon, label]);
+      } else {
+        const label = createCrispText(this, 0, 0, topic.shortTitle, {
+          fontSize: '13px',
+          color: isSelected ? '#ffffff' : '#0f172a',
+          fontStyle: 'bold',
+          align: 'center'
+        }).setOrigin(0.5);
+        tab.add(label);
+      }
+
+      tab.setSize(tabW, Math.max(48, tabH));
+      tab.setInteractive({ useHandCursor: true });
+      tab.on('pointerdown', () => {
+        if (this.selectedTopic !== topic.key) {
+          audioService.playClick();
+          this.selectedTopic = topic.key;
+          if (this.cachedProgress) {
+            this.renderMenu(this.cachedProgress);
+          }
+        }
+      });
+
+      root.add(tab);
+    });
+  }
+
+  private buildPortraitLevelList(
+    root: Phaser.GameObjects.Container,
+    leftX: number,
+    topY: number,
+    totalW: number,
+    availH: number,
+    levels: ReturnType<typeof curriculumService.getLevelsForTopic>,
+    progress: UserProgress,
+    recommendedLevelNumber: number
+  ): void {
+    const count = levels.length;
+    const gap = 8;
+    const cardH = Math.max(66, Math.min(88, Math.floor((availH - gap * (count - 1)) / count)));
+
+    levels.forEach((level, i) => {
+      const cy = topY + i * (cardH + gap) + Math.round(cardH / 2);
+      const card = this.createLevelCard(
+        leftX + Math.round(totalW / 2),
+        cy,
+        totalW,
+        cardH,
+        level,
+        progress,
+        recommendedLevelNumber,
+        cardH < 74
+      );
+      root.add(card);
+    });
+  }
+
+  private buildLandscapeLevelGrid(
+    root: Phaser.GameObjects.Container,
+    leftX: number,
+    topY: number,
+    totalW: number,
+    availH: number,
+    levels: ReturnType<typeof curriculumService.getLevelsForTopic>,
+    progress: UserProgress,
+    recommendedLevelNumber: number,
+    compact: boolean
+  ): void {
+    // 3 rows: Row 0 (Lvl 1, 2), Row 1 (Lvl 3, 4), Row 2 (Boss Level 5 full width)
+    const rowGap = compact ? 8 : 12;
+    const colGap = 12;
+    const rows = 3;
+    const cardH = Math.max(68, Math.min(118, Math.floor((availH - rowGap * (rows - 1)) / rows)));
+    const halfW = Math.floor((totalW - colGap) / 2);
+
+    levels.forEach((level, idx) => {
+      const isBoss = idx === 4;
+      const row = Math.floor(idx / 2);
+      const col = idx % 2;
+      const w = isBoss ? totalW : halfW;
+      const cx = isBoss ? leftX + Math.round(totalW / 2) : leftX + col * (halfW + colGap) + Math.round(halfW / 2);
+      const cy = topY + row * (cardH + rowGap) + Math.round(cardH / 2);
+
+      const card = this.createLevelCard(
+        cx,
+        cy,
+        w,
+        cardH,
+        level,
+        progress,
+        recommendedLevelNumber,
+        compact || cardH < 82
+      );
+      root.add(card);
+    });
+  }
+
+  private createLevelCard(
+    cx: number,
+    cy: number,
+    w: number,
+    h: number,
+    level: { levelNumber: number; name: string; description: string },
+    progress: UserProgress,
+    recommendedLevelNumber: number,
+    compact: boolean
+  ): Phaser.GameObjects.Container {
+    const levelKey = StorageService.getLevelKey(this.selectedTopic, level.levelNumber, this.selectedGrade);
+    const isUnlocked = level.levelNumber === 1 || Boolean(progress.unlockedLevels[levelKey]);
+    const stars = progress.stars[levelKey] ?? 0;
+    const isRecommended = isUnlocked && level.levelNumber === recommendedLevelNumber;
+    const topicTheme = TOPIC_THEMES[this.selectedTopic] ?? TOPIC_THEMES.phonics!;
+
+    const card = this.add.container(cx, cy);
+    const bg = this.add.graphics();
+
+    if (isUnlocked) {
+      bg.fillStyle(0x0f172a, 0.12);
+      bg.fillRoundedRect(-w / 2 + 2, -h / 2 + 3, w, h, 16);
+      bg.fillStyle(isRecommended ? THEME_COLORS.emeraldSoft : THEME_COLORS.white, 1);
+      bg.lineStyle(isRecommended ? 2.5 : 1.5, isRecommended ? THEME_COLORS.emeraldPrimary : topicTheme.primary, 1);
+      bg.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
+      bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
+    } else {
+      bg.fillStyle(0xf1f5f9, 0.92);
+      bg.lineStyle(1.5, THEME_COLORS.slateBorder, 1);
+      bg.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
+      bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
+    }
+    card.add(bg);
+
+    const iconSize = compact ? 38 : 44;
+    const iconFrame = isUnlocked ? (level.levelNumber === 5 ? 'watermelon' : 'apple') : 'lock';
+    if (this.textures.exists('atlas')) {
+      const icon = this.add.image(-w / 2 + 30, 0, 'atlas', iconFrame).setDisplaySize(iconSize, iconSize);
+      card.add(icon);
+    }
+
+    const textLeft = -w / 2 + 58;
+    const rightMetaW = 86;
+    const wrapW = Math.max(96, w - 66 - rightMetaW);
+
+    // Top-aligned title + dynamic description Y so wrapped titles NEVER overlap descriptions
+    const titleFont = compact || w < 320 ? '13px' : '14px';
+    const titleText = createCrispText(this, textLeft, -h / 2 + 12, level.name, {
+      fontSize: titleFont,
+      color: isUnlocked ? '#0f172a' : '#334155',
+      fontStyle: 'bold',
+      wordWrap: { width: wrapW }
+    }).setOrigin(0, 0);
+    card.add(titleText);
+
+    const titleH = titleText.height || 18;
+    const descY = titleText.y + titleH + 4;
+    const remainingH = h / 2 - 10 - descY;
+
+    if (remainingH >= 16) {
+      // Trim description smoothly if tight vertical space
+      const maxChars = remainingH < 30 ? 44 : 78;
+      const trimmedDesc =
+        level.description.length > maxChars
+          ? level.description.slice(0, maxChars - 1).trimEnd() + '…'
+          : level.description;
+
+      const descText = createCrispText(this, textLeft, descY, trimmedDesc, {
+        fontSize: '11px',
+        color: '#475569',
+        wordWrap: { width: wrapW }
+      }).setOrigin(0, 0);
+      card.add(descText);
+    } else {
+      // Vertically center title if no description fits
+      titleText.setOrigin(0, 0.5);
+      titleText.y = 0;
+    }
+
+    const rightX = w / 2 - 44;
+    if (isUnlocked) {
+      for (let s = 0; s < 3; s++) {
+        const starFrame = s < stars ? 'crown-star-full' : 'crown-star-empty';
+        if (this.textures.exists('atlas')) {
+          const star = this.add.image(rightX - 20 + s * 20, -14, 'atlas', starFrame).setDisplaySize(19, 19);
+          card.add(star);
+        }
+      }
+
+      const cta = createCrispText(this, rightX, 14, isRecommended ? 'NEXT ▶' : 'PLAY ▶', {
+        fontSize: '13px',
+        color: isRecommended ? '#047857' : '#0369a1',
+        fontStyle: 'bold'
+      }).setOrigin(0.5);
+      card.add(cta);
+    } else {
+      const lockTxt = createCrispText(this, rightX, 0, '🔒 Locked', {
+        fontSize: '12px',
+        color: '#475569',
+        fontStyle: 'bold'
+      }).setOrigin(0.5);
+      card.add(lockTxt);
+    }
+
+    card.setSize(w, Math.max(48, h));
+    if (isUnlocked) {
+      card.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);
+      if (card.input) card.input.cursor = 'pointer';
+      card.on('pointerdown', () => {
+        audioService.playClick();
+        this.launchLevel(level.levelNumber);
+      });
+    }
+
+    return card;
+  }
+
+  private launchLevel(levelNumber: number): void {
+    this.scene.start('GameScene', {
+      topic: this.selectedTopic,
+      levelNumber,
+      grade: this.selectedGrade
+    });
   }
 
   private async openComfortSettingsModal(): Promise<void> {
@@ -191,6 +776,7 @@ export class MenuScene extends Phaser.Scene {
 
     const width = this.cameras.main.width;
     const height = this.cameras.main.height;
+    const isCompact = height < 440;
     const progress = await storageService.getProgress();
     let ttsOn = progress.settings?.ttsEnabled ?? audioService.isTtsEnabled();
     let reducedMotionOn = progress.settings?.reducedMotion ?? false;
@@ -209,49 +795,53 @@ export class MenuScene extends Phaser.Scene {
       }
     };
 
-    const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x071b2e, 0.8);
+    const backdrop = this.add.rectangle(width / 2, height / 2, width, height, THEME_COLORS.nightBackdrop, 0.8);
     backdrop.setInteractive();
     backdrop.on('pointerdown', closeSettings);
     modal.add(backdrop);
 
-    const cardW = 360;
-    const cardH = 368;
-    const cardX = (width - cardW) / 2;
-    const cardY = (height - cardH) / 2;
+    const cardW = Math.min(width - 32, 380);
+    const cardH = isCompact ? Math.min(height - 24, 336) : 368;
+    const cardX = Math.round((width - cardW) / 2);
+    const cardY = Math.round((height - cardH) / 2);
 
     const cardBg = this.add.graphics();
-    cardBg.fillStyle(0xffffff, 1);
-    cardBg.lineStyle(3, 0x0284c7, 1);
-    cardBg.fillRoundedRect(cardX, cardY, cardW, cardH, 20);
-    cardBg.strokeRoundedRect(cardX, cardY, cardW, cardH, 20);
+    drawStoryCard(cardBg, cardX, cardY, cardW, cardH, {
+      radius: 22,
+      fillColor: THEME_COLORS.creamCard,
+      borderColor: THEME_COLORS.skyPrimary,
+      borderWidth: 3
+    });
     modal.add(cardBg);
 
-    const title = this.add.text(width / 2, cardY + 34, '⚙️ Comfort & Grade Settings', {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '18px',
+    const title = createCrispText(this, width / 2, cardY + 32, 'Comfort & Grade Settings', {
+      fontSize: '19px',
       color: '#0f172a',
       fontStyle: 'bold'
     }).setOrigin(0.5);
     modal.add(title);
 
-    // Toggle 1: Grade Level (Grade 2 / Grade 3) — safely tucked in Settings so kids don't flip accidentally
-    const gradeBtn = this.add.container(width / 2, cardY + 102);
+    const btnW = Math.min(cardW - 44, 300);
+    const stepY = isCompact ? 56 : 64;
+    const startY = cardY + (isCompact ? 86 : 98);
+
+    // Toggle 1: Grade Level
+    const gradeBtn = this.add.container(width / 2, startY);
     const gradeBg = this.add.graphics();
-    const gradeLabel = this.add.text(0, 0, '', {
-      fontFamily: 'Lexend, sans-serif',
+    const gradeLabel = createCrispText(this, 0, 0, '', {
       fontSize: '15px',
       color: '#ffffff',
       fontStyle: 'bold'
     }).setOrigin(0.5);
     const redrawGrade = () => {
       gradeBg.clear();
-      gradeBg.fillStyle(activeGrade === 'grade3' ? 0x047857 : 0x0369a1, 1);
-      gradeBg.fillRoundedRect(-145, -24, 290, 48, 14);
+      gradeBg.fillStyle(activeGrade === 'grade3' ? THEME_COLORS.emeraldDark : THEME_COLORS.skyBorder, 1);
+      gradeBg.fillRoundedRect(-btnW / 2, -24, btnW, 48, 14);
       gradeLabel.setText(activeGrade === 'grade3' ? '🎓 Curriculum: Grade 3' : '🎓 Curriculum: Grade 2');
     };
     redrawGrade();
     gradeBtn.add([gradeBg, gradeLabel]);
-    gradeBtn.setSize(290, 48);
+    gradeBtn.setSize(btnW, 48);
     gradeBtn.setInteractive({ useHandCursor: true });
     gradeBtn.on('pointerdown', async () => {
       audioService.playClick();
@@ -265,23 +855,22 @@ export class MenuScene extends Phaser.Scene {
     modal.add(gradeBtn);
 
     // Toggle 2: Spoken Prompts (TTS)
-    const ttsBtn = this.add.container(width / 2, cardY + 168);
+    const ttsBtn = this.add.container(width / 2, startY + stepY);
     const ttsBg = this.add.graphics();
-    const ttsLabel = this.add.text(0, 0, '', {
-      fontFamily: 'Lexend, sans-serif',
+    const ttsLabel = createCrispText(this, 0, 0, '', {
       fontSize: '15px',
       color: '#ffffff',
       fontStyle: 'bold'
     }).setOrigin(0.5);
     const redrawTts = () => {
       ttsBg.clear();
-      ttsBg.fillStyle(ttsOn ? 0x047857 : 0x475569, 1);
-      ttsBg.fillRoundedRect(-145, -24, 290, 48, 14);
+      ttsBg.fillStyle(ttsOn ? THEME_COLORS.emeraldDark : 0x475569, 1);
+      ttsBg.fillRoundedRect(-btnW / 2, -24, btnW, 48, 14);
       ttsLabel.setText(`🔊 Voice Prompts: ${ttsOn ? 'ON' : 'OFF'}`);
     };
     redrawTts();
     ttsBtn.add([ttsBg, ttsLabel]);
-    ttsBtn.setSize(290, 48);
+    ttsBtn.setSize(btnW, 48);
     ttsBtn.setInteractive({ useHandCursor: true });
     ttsBtn.on('pointerdown', () => {
       audioService.playClick();
@@ -292,23 +881,22 @@ export class MenuScene extends Phaser.Scene {
     modal.add(ttsBtn);
 
     // Toggle 3: Calm Motion (Reduced Motion)
-    const motionBtn = this.add.container(width / 2, cardY + 234);
+    const motionBtn = this.add.container(width / 2, startY + stepY * 2);
     const motionBg = this.add.graphics();
-    const motionLabel = this.add.text(0, 0, '', {
-      fontFamily: 'Lexend, sans-serif',
+    const motionLabel = createCrispText(this, 0, 0, '', {
       fontSize: '15px',
       color: '#ffffff',
       fontStyle: 'bold'
     }).setOrigin(0.5);
     const redrawMotion = () => {
       motionBg.clear();
-      motionBg.fillStyle(reducedMotionOn ? 0x0369a1 : 0x475569, 1);
-      motionBg.fillRoundedRect(-145, -24, 290, 48, 14);
+      motionBg.fillStyle(reducedMotionOn ? THEME_COLORS.skyBorder : 0x475569, 1);
+      motionBg.fillRoundedRect(-btnW / 2, -24, btnW, 48, 14);
       motionLabel.setText(`🌿 Calm Motion: ${reducedMotionOn ? 'ON' : 'OFF'}`);
     };
     redrawMotion();
     motionBtn.add([motionBg, motionLabel]);
-    motionBtn.setSize(290, 48);
+    motionBtn.setSize(btnW, 48);
     motionBtn.setInteractive({ useHandCursor: true });
     motionBtn.on('pointerdown', async () => {
       audioService.playClick();
@@ -319,188 +907,17 @@ export class MenuScene extends Phaser.Scene {
     modal.add(motionBtn);
 
     // Done button
-    const doneBtn = this.add.container(width / 2, cardY + 312);
-    const doneBg = this.add.graphics();
-    doneBg.fillStyle(0x0c4a6e, 1);
-    doneBg.fillRoundedRect(-90, -24, 180, 48, 14);
-    const doneTxt = this.add.text(0, 0, 'Done ✓', {
-      fontFamily: 'Lexend, sans-serif',
+    const doneBtn = createPillButton(this, {
+      x: width / 2,
+      y: cardY + cardH - 42,
+      width: 190,
+      height: 48,
+      label: 'Done ✓',
+      fillColor: THEME_COLORS.skyDeep,
+      borderColor: 0x082f49,
       fontSize: '16px',
-      color: '#ffffff',
-      fontStyle: 'bold'
-    }).setOrigin(0.5);
-    doneBtn.add([doneBg, doneTxt]);
-    doneBtn.setSize(180, 48);
-    doneBtn.setInteractive({ useHandCursor: true });
-    doneBtn.on('pointerdown', closeSettings);
+      onClick: closeSettings
+    });
     modal.add(doneBtn);
-  }
-
-  private createTopicTabs(): void {
-    const width = this.cameras.main.width;
-    const topics = getTopicsForGrade(this.selectedGrade);
-    const tabWidth = (width - 40) / 4;
-    const startX = 20 + tabWidth / 2;
-    const tabY = 145;
-
-    topics.forEach((topic, idx) => {
-      const tabX = startX + idx * tabWidth;
-      const isSelected = this.selectedTopic === topic.key;
-
-      const tabContainer = this.add.container(tabX, tabY);
-      const bg = this.add.graphics();
-      bg.fillStyle(isSelected ? topic.accentColor : 0xffffff, 1);
-      bg.lineStyle(2, topic.accentColor, 1);
-      bg.fillRoundedRect(-tabWidth / 2 + 4, -24, tabWidth - 8, 48, 12);
-      bg.strokeRoundedRect(-tabWidth / 2 + 4, -24, tabWidth - 8, 48, 12);
-
-      const label = this.add.text(0, 0, topic.title, {
-        fontFamily: 'Lexend, sans-serif',
-        fontSize: '13px',
-        color: isSelected ? '#ffffff' : '#1e293b',
-        fontStyle: isSelected ? 'bold' : 'normal',
-        align: 'center'
-      }).setOrigin(0.5);
-
-      tabContainer.add([bg, label]);
-      tabContainer.setSize(tabWidth - 8, 48);
-      tabContainer.setInteractive({ useHandCursor: true });
-
-      tabContainer.on('pointerdown', async () => {
-        if (this.selectedTopic !== topic.key) {
-          audioService.playClick();
-          this.selectedTopic = topic.key;
-          this.scene.restart({ topic: this.selectedTopic, grade: this.selectedGrade });
-        }
-      });
-    });
-  }
-
-  private async renderLevelButtons(): Promise<void> {
-    this.levelButtonsContainer.removeAll(true);
-    const width = this.cameras.main.width;
-    const levels = curriculumService.getLevelsForTopic(this.selectedTopic, this.selectedGrade);
-
-    const progress = await storageService.getProgress();
-
-    // Determine recommended next level for <2s goal immediacy
-    let recommendedLevelNumber = 1;
-    for (const lvl of levels) {
-      const key = StorageService.getLevelKey(this.selectedTopic, lvl.levelNumber, this.selectedGrade);
-      if (progress.unlockedLevels[key]) {
-        recommendedLevelNumber = lvl.levelNumber;
-      }
-    }
-
-    for (let i = 0; i < levels.length; i++) {
-      const level = levels[i]!;
-      const y = i * 110 + 20;
-      const isUnlocked = await storageService.isLevelUnlocked(this.selectedTopic, level.levelNumber, this.selectedGrade);
-      const levelKey = StorageService.getLevelKey(this.selectedTopic, level.levelNumber, this.selectedGrade);
-      const stars = progress.stars[levelKey] ?? 0;
-      const isRecommended = isUnlocked && level.levelNumber === recommendedLevelNumber;
-
-      const levelCard = this.add.container(width / 2, y);
-
-      // Card Background (400x90px, touch area >= 48px)
-      const bg = this.add.graphics();
-      if (isUnlocked) {
-        bg.fillStyle(isRecommended ? 0xf0fdf4 : 0xffffff, 1);
-        bg.lineStyle(isRecommended ? 3 : 2, isRecommended ? 0x059669 : 0x0284c7, 1);
-        bg.fillRoundedRect(-200, -45, 400, 90, 16);
-        bg.strokeRoundedRect(-200, -45, 400, 90, 16);
-      } else {
-        bg.fillStyle(0xf1f5f9, 1);
-        bg.lineStyle(1, 0xcbd5e1, 1);
-        bg.fillRoundedRect(-200, -45, 400, 90, 16);
-        bg.strokeRoundedRect(-200, -45, 400, 90, 16);
-      }
-      levelCard.add(bg);
-
-      // Left Fruit / Lock Icon (48x48 lock frame from atlas for locked cards)
-      const iconFrame = isUnlocked ? (level.levelNumber === 5 ? 'watermelon' : 'apple') : 'lock';
-      const icon = this.add.image(-155, 0, 'atlas', iconFrame);
-      icon.setDisplaySize(isUnlocked ? 52 : 48, isUnlocked ? 52 : 48);
-      levelCard.add(icon);
-
-      // Level Title & Description (WCAG AAA contrast >= 7:1, dyslexia-friendly scale)
-      const titleColor = isUnlocked ? '#0f172a' : '#334155';
-      const titleText = this.add.text(-110, -28, level.name, {
-        fontFamily: 'Lexend, sans-serif',
-        fontSize: '15px',
-        color: titleColor,
-        fontStyle: 'bold'
-      });
-
-      const descText = this.add.text(-110, -4, level.description, {
-        fontFamily: 'Lexend, sans-serif',
-        fontSize: '13px',
-        color: '#334155',
-        wordWrap: { width: 225 }
-      });
-      levelCard.add([titleText, descText]);
-
-      // Star Badges or Locked Label
-      if (isUnlocked) {
-        for (let s = 0; s < 3; s++) {
-          const starFrame = s < stars ? 'crown-star-full' : 'crown-star-empty';
-          const star = this.add.image(130 + s * 22, -20, 'atlas', starFrame);
-          star.setDisplaySize(22, 22);
-          levelCard.add(star);
-        }
-
-        const playBtn = this.add.text(150, 18, isRecommended ? 'NEXT ▶' : 'PLAY ▶', {
-          fontFamily: 'Lexend, sans-serif',
-          fontSize: '14px',
-          color: isRecommended ? '#047857' : '#0369a1',
-          fontStyle: 'bold'
-        }).setOrigin(0.5);
-        levelCard.add(playBtn);
-      } else {
-        const lockText = this.add.text(145, 0, '🔒 Locked', {
-          fontFamily: 'Lexend, sans-serif',
-          fontSize: '13px',
-          color: '#334155'
-        }).setOrigin(0.5);
-        levelCard.add(lockText);
-      }
-
-      levelCard.setSize(400, 90);
-
-      if (isUnlocked) {
-        levelCard.setInteractive({ useHandCursor: true });
-        levelCard.on('pointerdown', () => {
-          audioService.playClick();
-          this.scene.start('GameScene', {
-            topic: this.selectedTopic,
-            levelNumber: level.levelNumber,
-            grade: this.selectedGrade
-          });
-        });
-      }
-
-      this.levelButtonsContainer.add(levelCard);
-    }
-
-    // Bottom "Visit My Tree Orchard" button (hitbox >= 48px, WCAG AAA contrast >= 7:1)
-    const orchardBottomBtn = this.add.container(width / 2, 750);
-    const bottomBg = this.add.graphics();
-    bottomBg.fillStyle(0x065f46, 1); // Emerald 800 for WCAG AAA contrast (>= 7:1)
-    bottomBg.lineStyle(2, 0x047857, 1);
-    bottomBg.fillRoundedRect(-165, -24, 330, 48, 24);
-    bottomBg.strokeRoundedRect(-165, -24, 330, 48, 24);
-    const bottomText = this.add.text(0, 0, '👑 Penelope\'s Enchanted Orchard 🌳', {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '14px',
-      color: '#ffffff',
-      fontStyle: 'bold'
-    }).setOrigin(0.5);
-    orchardBottomBtn.add([bottomBg, bottomText]);
-    orchardBottomBtn.setSize(330, 48);
-    orchardBottomBtn.setInteractive({ useHandCursor: true });
-    orchardBottomBtn.on('pointerdown', () => {
-      audioService.playClick();
-      this.scene.start('OrchardScene', { returnTo: 'MenuScene' });
-    });
   }
 }

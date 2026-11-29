@@ -32,10 +32,8 @@ describe('Phaser 4 Scenes Architecture', () => {
     expect(arcadeConfig?.fps).toBe(60);
   });
 
-  it('configures mobile-first portrait aspect ratio 480x800 with autoCenter', () => {
-    expect(gameConfig.width).toBe(480);
-    expect(gameConfig.height).toBe(800);
-    expect(gameConfig.scale?.mode).toBe(Phaser.Scale.FIT);
+  it('configures responsive dual-orientation RESIZE scaling with autoCenter', () => {
+    expect(gameConfig.scale?.mode).toBe(Phaser.Scale.RESIZE);
     expect(gameConfig.scale?.autoCenter).toBe(Phaser.Scale.CENTER_BOTH);
   });
 

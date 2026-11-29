@@ -411,18 +411,18 @@ describe('UI Components Unit Tests (Milestone 3)', () => {
       expect(hud.getCombo()).toBe(3);
     });
 
-    it('pause button and sound button have dimensions >= 48px (64x64px)', () => {
+    it('pause button and sound button have dimensions >= 48px (52x52px crisp vector controls)', () => {
       const hud = new HUD(mockScene, { audio: mockAudio });
 
       const pauseSize = hud.getPauseButtonSize();
       expect(pauseSize.width).toBeGreaterThanOrEqual(48);
       expect(pauseSize.height).toBeGreaterThanOrEqual(48);
-      expect(pauseSize.width).toBe(64);
+      expect(pauseSize.width).toBe(52);
 
       const soundSize = hud.getSoundButtonSize();
       expect(soundSize.width).toBeGreaterThanOrEqual(48);
       expect(soundSize.height).toBeGreaterThanOrEqual(48);
-      expect(soundSize.width).toBe(64);
+      expect(soundSize.width).toBe(52);
     });
 
     it('updatePrompt() updates both prompt and subtext', () => {

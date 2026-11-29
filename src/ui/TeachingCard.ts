@@ -1,26 +1,21 @@
 /**
- * TeachingCard - 3-Mistake Consecutive Remediation Modal Dialog
- * 
- * Satisfies:
- * - Triggered when player makes 3 consecutive errors (StorageService consecutiveMistakes >= 3).
- * - Modal overlay that dampens/pauses gameplay background.
- * - Displays large, high-readability Lexend text with color-coded phonetic patterns.
- * - Shows visual morphological segmentation (e.g. "re + play → replay") or phonics rule explanation.
- * - Speaks the rule explanation via TTS (Web Speech API).
- * - Large, finger-friendly button (>= 48px touch target: 220x56px) to resume gameplay.
- * - Resets consecutive mistakes on dismissal via StorageService.resetConsecutiveMistakes().
- * - WCAG AAA accessible high-contrast colors and screen-reader announcements.
+ * TeachingCard - Responsive, HiDPI 3-Mistake Remediation Modal Dialog
+ *
+ * Adapts cleanly to portrait phones and compact landscape viewports so
+ * phonological / morphological hints are always crisp and never clip.
  */
 import Phaser from 'phaser';
 import { StorageService, storageService } from '../services/storage.service';
 import { IAudioSynthesizer, audioService } from '../services/audio.service';
+import { getViewportMetrics } from './layout';
+import { THEME_COLORS, createCrispText, createPillButton, drawStoryCard } from './theme';
 
 export interface TeachingCardConfig {
   word: string;
   pattern: string;
   explanation: string;
   ruleTitle?: string;
-  segmentation?: string; // e.g. "re + play → replay"
+  segmentation?: string;
   topic?: string;
   onResume?: () => void;
   autoSpeak?: boolean;
@@ -32,15 +27,10 @@ export class TeachingCard extends Phaser.GameObjects.Container {
   private config: TeachingCardConfig;
   private storage: StorageService;
   private audio: IAudioSynthesizer;
-  private backdrop!: Phaser.GameObjects.Rectangle;
-  private panelGraphics!: Phaser.GameObjects.Graphics;
-  private titleText!: Phaser.GameObjects.Text;
-  private wordText!: Phaser.GameObjects.Text;
-  private segmentationText?: Phaser.GameObjects.Text;
-  private explanationText!: Phaser.GameObjects.Text;
   private resumeButtonContainer!: Phaser.GameObjects.Container;
   private listenButtonContainer!: Phaser.GameObjects.Container;
   private isDismissed: boolean = false;
+  private resizeHandler?: () => void;
 
   constructor(scene: Phaser.Scene, config: TeachingCardConfig) {
     super(scene, 0, 0);
@@ -51,246 +41,301 @@ export class TeachingCard extends Phaser.GameObjects.Container {
 
     this.buildUI(scene);
 
-    // Add to scene display list and position at highest depth
     scene.add.existing(this);
     this.setDepth(1000);
 
-    // Auto-speak rule explanation via TTS (disabled by default)
     if (config.autoSpeak === true) {
       this.speakExplanation();
     }
+
+    if (typeof scene.input?.keyboard?.once === 'function') {
+      scene.input.keyboard.once('keydown-ENTER', () => this.dismiss());
+      scene.input.keyboard.once('keydown-SPACE', () => this.dismiss());
+    }
+
+    this.resizeHandler = () => {
+      if (!this.isDismissed && this.active && this.scene) {
+        this.removeAll(true);
+        this.buildUI(this.scene);
+      }
+    };
+    scene.scale?.on?.('resize', this.resizeHandler);
   }
 
-  /**
-   * Evaluates whether 3 consecutive mistakes trigger remediation
-   */
   public static shouldTrigger(consecutiveMistakes: number): boolean {
     return consecutiveMistakes >= 3;
   }
 
-  /**
-   * Factory method to create and show remediation card
-   */
   public static show(scene: Phaser.Scene, config: TeachingCardConfig): TeachingCard {
     return new TeachingCard(scene, config);
   }
 
   private buildUI(scene: Phaser.Scene): void {
-    const screenWidth = 480;
-    const screenHeight = 800;
-    const centerX = screenWidth / 2;
-    const centerY = screenHeight / 2;
+    const viewW = scene.cameras?.main?.width || 480;
+    const viewH = scene.cameras?.main?.height || 800;
+    const metrics = getViewportMetrics(viewW, viewH);
+    const { width, height, isLandscape, isCompactHeight } = metrics;
+    const centerX = Math.round(width / 2);
+    const centerY = Math.round(height / 2);
 
-    // 1. Semi-transparent backdrop overlay to dampen background gameplay
-    this.backdrop = scene.add.rectangle(centerX, centerY, screenWidth, screenHeight, 0x071b2e, 0.85);
-    this.backdrop.setInteractive(); // Intercepts clicks behind modal
-    this.add(this.backdrop);
+    const backdrop = scene.add.rectangle(centerX, centerY, width, height, THEME_COLORS.nightBackdrop, 0.82);
+    backdrop.setInteractive();
+    this.add(backdrop);
 
-    // 2. Card Panel Dimensions (400 x 480 px)
-    const cardW = 410;
-    const cardH = 490;
-    const cardX = centerX - cardW / 2;
-    const cardY = centerY - cardH / 2;
+    const titleStr = this.config.ruleTitle || '💡 Rule Hint';
+    const useHorizontalSplit = isLandscape && (isCompactHeight || width >= 660);
 
-    this.panelGraphics = scene.add.graphics();
+    if (useHorizontalSplit) {
+      const cardW = Math.min(width - 32, 680);
+      const cardH = Math.min(height - 28, 336);
+      const cardX = Math.round(centerX - cardW / 2);
+      const cardY = Math.round(centerY - cardH / 2);
+      const headerH = 58;
 
-    // Drop shadow
-    this.panelGraphics.fillStyle(0x000000, 0.35);
-    this.panelGraphics.fillRoundedRect(cardX + 4, cardY + 6, cardW, cardH, 24);
-
-    // Card background (bright cream #fefce8 / crisp white for WCAG AAA contrast)
-    this.panelGraphics.fillStyle(0xffffff, 1.0);
-    this.panelGraphics.fillRoundedRect(cardX, cardY, cardW, cardH, 24);
-
-    // Accent top header band
-    this.panelGraphics.fillStyle(0x0284c7, 1.0); // Vivid Sky 600
-    this.panelGraphics.fillRoundedRect(cardX, cardY, cardW, 64, { tl: 24, tr: 24, bl: 0, br: 0 });
-
-    // Accent outer border (Sky 700, 3px)
-    this.panelGraphics.lineStyle(3, 0x0369a1, 1.0);
-    this.panelGraphics.strokeRoundedRect(cardX, cardY, cardW, cardH, 24);
-    this.add(this.panelGraphics);
-
-    // 3. Header Title in Lexend font (high contrast white on Sky 600)
-    const titleStr = this.config.ruleTitle || "💡 Phonics Rule Hint";
-    this.titleText = scene.add.text(centerX, cardY + 32, titleStr, {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '22px',
-      color: '#ffffff',
-      stroke: '#0369a1',
-      strokeThickness: 1
-    });
-    this.titleText.setOrigin(0.5, 0.5);
-    this.add(this.titleText);
-
-    // 4. Large target word / pattern display
-    let currentY = cardY + 95;
-
-    // Pattern Badge Pill Background
-    const badgeW = 260;
-    const badgeH = 46;
-    const badgeGraphics = scene.add.graphics();
-    badgeGraphics.fillStyle(0xf0f9ff, 1.0); // Sky 50
-    badgeGraphics.lineStyle(2, 0x38bdf8, 1.0); // Sky 400
-    badgeGraphics.fillRoundedRect(centerX - badgeW / 2, currentY - badgeH / 2, badgeW, badgeH, 23);
-    badgeGraphics.strokeRoundedRect(centerX - badgeW / 2, currentY - badgeH / 2, badgeW, badgeH, 23);
-    this.add(badgeGraphics);
-
-    // Target Word Text
-    this.wordText = scene.add.text(centerX, currentY, this.config.word.toUpperCase(), {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '28px',
-      color: '#0369a1',
-      align: 'center'
-    });
-    this.wordText.setOrigin(0.5, 0.5);
-    this.add(this.wordText);
-
-    currentY += 46;
-
-    // 5. Visual Segmentation (if provided, e.g. "re + play → replay")
-    if (this.config.segmentation) {
-      const segContainer = scene.add.container(centerX, currentY);
-
-      // Light amber highlight box
-      const segBox = scene.add.graphics();
-      segBox.fillStyle(0xfef3c7, 1.0); // Amber 100
-      segBox.lineStyle(2, 0xf59e0b, 1.0); // Amber 500
-      segBox.fillRoundedRect(-175, -18, 350, 42, 12);
-      segBox.strokeRoundedRect(-175, -18, 350, 42, 12);
-      segContainer.add(segBox);
-
-      this.segmentationText = scene.add.text(0, 3, this.config.segmentation, {
-        fontFamily: 'Lexend, system-ui, sans-serif',
-        fontSize: '20px',
-        color: '#92400e', // Amber 900 for WCAG AAA
-        align: 'center'
+      const panelGraphics = scene.add.graphics();
+      drawStoryCard(panelGraphics, cardX, cardY, cardW, cardH, {
+        radius: 24,
+        fillColor: THEME_COLORS.creamCard,
+        borderColor: THEME_COLORS.skyBorder,
+        borderWidth: 3,
+        headerColor: THEME_COLORS.skyPrimary,
+        headerHeight: headerH
       });
-      this.segmentationText.setOrigin(0.5, 0.5);
-      segContainer.add(this.segmentationText);
+      this.add(panelGraphics);
 
-      this.add(segContainer);
-      currentY += 50;
+      this.add(
+        createCrispText(scene, centerX, cardY + headerH / 2, titleStr, {
+          fontSize: '20px',
+          color: '#ffffff',
+          fontStyle: 'bold'
+        }).setOrigin(0.5)
+      );
+
+      // Left column: Target word pill, segmentation, explanation
+      const leftW = Math.round(cardW * 0.58);
+      const leftX = cardX + Math.round(leftW / 2) + 14;
+      let curY = cardY + headerH + 34;
+
+      const badgeW = Math.min(leftW - 36, 260);
+      const badgeGfx = scene.add.graphics();
+      badgeGfx.fillStyle(THEME_COLORS.skySoft, 1);
+      badgeGfx.lineStyle(2, 0x38bdf8, 1);
+      badgeGfx.fillRoundedRect(leftX - badgeW / 2, curY - 22, badgeW, 44, 22);
+      badgeGfx.strokeRoundedRect(leftX - badgeW / 2, curY - 22, badgeW, 44, 22);
+      this.add(badgeGfx);
+
+      this.add(
+        createCrispText(scene, leftX, curY, this.config.word.toUpperCase(), {
+          fontSize: '24px',
+          color: '#0369a1',
+          fontStyle: 'bold'
+        }).setOrigin(0.5)
+      );
+
+      curY += 38;
+
+      if (this.config.segmentation) {
+        const segW = Math.min(leftW - 24, 320);
+        const segBox = scene.add.graphics();
+        segBox.fillStyle(0xfef3c7, 1);
+        segBox.lineStyle(2, 0xf59e0b, 1);
+        segBox.fillRoundedRect(leftX - segW / 2, curY - 16, segW, 38, 12);
+        segBox.strokeRoundedRect(leftX - segW / 2, curY - 16, segW, 38, 12);
+        this.add(segBox);
+
+        this.add(
+          createCrispText(scene, leftX, curY + 3, this.config.segmentation, {
+            fontSize: '18px',
+            color: '#92400e',
+            fontStyle: 'bold'
+          }).setOrigin(0.5)
+        );
+        curY += 44;
+      } else {
+        curY += 12;
+      }
+
+      this.add(
+        createCrispText(scene, leftX, curY + 26, this.config.explanation, {
+          fontSize: '16px',
+          color: '#0f172a',
+          align: 'center',
+          wordWrap: { width: leftW - 32, useAdvancedWrap: true }
+        }).setOrigin(0.5)
+      );
+
+      // Right column: Princess thinking + Audio + Resume CTA
+      const rightX = cardX + leftW + Math.round((cardW - leftW) / 2);
+
+      if (scene.textures.exists('atlas')) {
+        const princess = scene.add.image(rightX, cardY + headerH + 54, 'atlas', 'princess-think');
+        princess.setDisplaySize(54, 72);
+        this.add(princess);
+      }
+
+      this.listenButtonContainer = createPillButton(scene, {
+        x: rightX,
+        y: cardY + cardH - 112,
+        width: 150,
+        height: 48,
+        label: '🔊 Hear Rule',
+        fillColor: 0xf1f5f9,
+        borderColor: 0x94a3b8,
+        textColor: '#0f172a',
+        fontSize: '15px',
+        onClick: () => this.speakExplanation()
+      });
+      this.add(this.listenButtonContainer);
+
+      this.resumeButtonContainer = createPillButton(scene, {
+        x: rightX,
+        y: cardY + cardH - 48,
+        width: 240,
+        height: 54,
+        label: "I Got It! Let's Play",
+        fillColor: THEME_COLORS.emeraldPrimary,
+        borderColor: THEME_COLORS.emeraldDark,
+        fontSize: '17px',
+        onClick: () => this.dismiss()
+      });
+      this.add(this.resumeButtonContainer);
     } else {
-      currentY += 10;
-    }
+      // Portrait Vertical Storybook Card
+      const cardW = Math.min(width - 32, 416);
+      const cardH = Math.min(height - 40, 490);
+      const cardX = Math.round(centerX - cardW / 2);
+      const cardY = Math.round(centerY - cardH / 2);
+      const headerH = 64;
 
-    // 6. Explanation Body in Lexend font (Word wrap, high contrast Navy on white)
-    this.explanationText = scene.add.text(centerX, currentY + 45, this.config.explanation, {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '18px',
-      color: '#0f172a', // Slate 900 (14:1 contrast ratio against white)
-      align: 'center',
-      wordWrap: { width: 350, useAdvancedWrap: true }
-    });
-    this.explanationText.setOrigin(0.5, 0.5);
-    this.add(this.explanationText);
+      const panelGraphics = scene.add.graphics();
+      drawStoryCard(panelGraphics, cardX, cardY, cardW, cardH, {
+        radius: 24,
+        fillColor: THEME_COLORS.creamCard,
+        borderColor: THEME_COLORS.skyBorder,
+        borderWidth: 3,
+        headerColor: THEME_COLORS.skyPrimary,
+        headerHeight: headerH
+      });
+      this.add(panelGraphics);
 
-    // 7. Interactive Controls:
-    // A. "Hear Rule" audio button (>= 48px touch target: 150 x 48 px)
-    const listenBtnY = cardY + cardH - 105;
-    this.listenButtonContainer = scene.add.container(centerX, listenBtnY);
+      this.add(
+        createCrispText(scene, centerX, cardY + headerH / 2, titleStr, {
+          fontSize: '21px',
+          color: '#ffffff',
+          fontStyle: 'bold'
+        }).setOrigin(0.5)
+      );
 
-    const listenBg = scene.add.graphics();
-    listenBg.fillStyle(0xf1f5f9, 1.0);
-    listenBg.lineStyle(2, 0x94a3b8, 1.0);
-    listenBg.fillRoundedRect(-75, -24, 150, 48, 12);
-    listenBg.strokeRoundedRect(-75, -24, 150, 48, 12);
-    this.listenButtonContainer.add(listenBg);
+      let currentY = cardY + headerH + 40;
 
-    const listenText = scene.add.text(0, 0, '🔊 Hear Rule', {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '16px',
-      color: '#334155',
-      align: 'center'
-    });
-    listenText.setOrigin(0.5, 0.5);
-    this.listenButtonContainer.add(listenText);
+      const badgeW = Math.min(cardW - 60, 260);
+      const badgeH = 46;
+      const badgeGraphics = scene.add.graphics();
+      badgeGraphics.fillStyle(THEME_COLORS.skySoft, 1);
+      badgeGraphics.lineStyle(2, 0x38bdf8, 1);
+      badgeGraphics.fillRoundedRect(centerX - badgeW / 2, currentY - badgeH / 2, badgeW, badgeH, 23);
+      badgeGraphics.strokeRoundedRect(centerX - badgeW / 2, currentY - badgeH / 2, badgeW, badgeH, 23);
+      this.add(badgeGraphics);
 
-    this.listenButtonContainer.setSize(150, 48);
-    this.listenButtonContainer.setInteractive({ useHandCursor: true });
-    this.listenButtonContainer.on('pointerdown', () => {
-      this.audio.playClick();
-      this.speakExplanation();
-    });
-    this.add(this.listenButtonContainer);
+      this.add(
+        createCrispText(scene, centerX, currentY, this.config.word.toUpperCase(), {
+          fontSize: '26px',
+          color: '#0369a1',
+          fontStyle: 'bold',
+          align: 'center'
+        }).setOrigin(0.5)
+      );
 
-    // B. "I Got It! Let's Play" Resume Button (Touch target >= 48px: 240 x 54 px)
-    const resumeBtnY = cardY + cardH - 45;
-    this.resumeButtonContainer = scene.add.container(centerX, resumeBtnY);
+      currentY += 46;
 
-    const resumeBg = scene.add.graphics();
-    resumeBg.fillStyle(0x16a34a, 1.0); // Emerald green 600
-    resumeBg.lineStyle(2, 0x15803d, 1.0); // Emerald 700
-    resumeBg.fillRoundedRect(-120, -27, 240, 54, 16);
-    resumeBg.strokeRoundedRect(-120, -27, 240, 54, 16);
-    this.resumeButtonContainer.add(resumeBg);
+      if (this.config.segmentation) {
+        const segW = Math.min(cardW - 44, 340);
+        const segBox = scene.add.graphics();
+        segBox.fillStyle(0xfef3c7, 1);
+        segBox.lineStyle(2, 0xf59e0b, 1);
+        segBox.fillRoundedRect(centerX - segW / 2, currentY - 18, segW, 42, 12);
+        segBox.strokeRoundedRect(centerX - segW / 2, currentY - 18, segW, 42, 12);
+        this.add(segBox);
 
-    const resumeText = scene.add.text(0, 0, "I Got It! Let's Play", {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '19px',
-      color: '#ffffff',
-      align: 'center'
-    });
-    resumeText.setOrigin(0.5, 0.5);
-    this.resumeButtonContainer.add(resumeText);
+        this.add(
+          createCrispText(scene, centerX, currentY + 3, this.config.segmentation, {
+            fontSize: '19px',
+            color: '#92400e',
+            fontStyle: 'bold',
+            align: 'center'
+          }).setOrigin(0.5)
+        );
+        currentY += 50;
+      } else {
+        currentY += 12;
+      }
 
-    this.resumeButtonContainer.setSize(240, 54);
-    this.resumeButtonContainer.setInteractive({ useHandCursor: true });
+      this.add(
+        createCrispText(scene, centerX, currentY + 42, this.config.explanation, {
+          fontSize: '17px',
+          color: '#0f172a',
+          align: 'center',
+          wordWrap: { width: cardW - 52, useAdvancedWrap: true }
+        }).setOrigin(0.5)
+      );
 
-    // Visual feedback on hover/touch
-    this.resumeButtonContainer.on('pointerover', () => {
-      this.resumeButtonContainer.setScale(1.03);
-    });
-    this.resumeButtonContainer.on('pointerout', () => {
-      this.resumeButtonContainer.setScale(1.0);
-    });
-    this.resumeButtonContainer.on('pointerdown', () => {
-      this.dismiss();
-    });
+      this.listenButtonContainer = createPillButton(scene, {
+        x: centerX,
+        y: cardY + cardH - 110,
+        width: 150,
+        height: 48,
+        label: '🔊 Hear Rule',
+        fillColor: 0xf1f5f9,
+        borderColor: 0x94a3b8,
+        textColor: '#0f172a',
+        fontSize: '16px',
+        onClick: () => this.speakExplanation()
+      });
+      this.add(this.listenButtonContainer);
 
-    this.add(this.resumeButtonContainer);
-
-    // Keyboard accessibility: ENTER or SPACE resumes gameplay
-    if (typeof scene.input?.keyboard?.once === 'function') {
-      scene.input.keyboard.once('keydown-ENTER', () => this.dismiss());
-      scene.input.keyboard.once('keydown-SPACE', () => this.dismiss());
+      this.resumeButtonContainer = createPillButton(scene, {
+        x: centerX,
+        y: cardY + cardH - 46,
+        width: 240,
+        height: 54,
+        label: "I Got It! Let's Play",
+        fillColor: THEME_COLORS.emeraldPrimary,
+        borderColor: THEME_COLORS.emeraldDark,
+        fontSize: '18px',
+        onClick: () => this.dismiss()
+      });
+      this.add(this.resumeButtonContainer);
     }
   }
 
-  /**
-   * Speaks the explanation via Web Speech TTS
-   */
   public speakExplanation(): void {
-    const title = this.config.ruleTitle || "Phonics rule hint";
+    const title = this.config.ruleTitle || 'Phonics rule hint';
     const speech = `${title}. ${this.config.explanation}. Word is ${this.config.word}.`;
     this.audio.speakPrompt(speech).catch(() => {});
   }
 
-  /**
-   * Dismisses the modal, resets consecutive mistakes, invokes onResume callback, and destroys self
-   */
   public async dismiss(): Promise<void> {
     if (this.isDismissed) return;
     this.isDismissed = true;
 
+    if (this.resizeHandler && this.scene?.scale) {
+      this.scene.scale.off('resize', this.resizeHandler);
+    }
+
     this.audio.playClick();
     this.audio.stopSpeaking();
 
-    // Reset consecutive mistakes streak in persistent storage
     try {
       await this.storage.resetConsecutiveMistakes();
     } catch {
       // Graceful fallback
     }
 
-    // Invoke user callback & emit resume event
     if (this.config.onResume) {
       this.config.onResume();
     }
     this.emit('resume');
 
-    // Cleanly destroy Phaser game object
     this.destroy();
   }
 

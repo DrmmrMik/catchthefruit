@@ -1,16 +1,19 @@
 /**
- * LevelIntroModal - Pre-Level Instructions Modal Dialog
- * 
- * Satisfies:
- * - Presented before every gameplay level starts so the 2nd grade learner can read
- *   the instructions, rules, and anchor read examples at their own pace without time pressure.
- * - Displays topic badge, level title, mission prompt with highlighted read examples, and pattern tips.
- * - Large, finger-friendly button (>= 48px touch target: 240x56px) to click past and begin.
- * - WCAG AAA accessible high-contrast colors and Lexend typography.
- * - Blocks falling fruit until the user confirms readiness.
+ * LevelIntroModal - Responsive, HiDPI Pre-Level Instructions Modal Dialog
+ *
+ * Adapts cleanly to both portrait phones and short landscape screens (2-column
+ * horizontal split when height < 520) so zero content ever clips.
  */
 import Phaser from 'phaser';
 import { IAudioSynthesizer, audioService } from '../services/audio.service';
+import { getViewportMetrics } from './layout';
+import {
+  THEME_COLORS,
+  TOPIC_THEMES,
+  createCrispText,
+  createPillButton,
+  drawStoryCard
+} from './theme';
 
 export interface LevelIntroModalConfig {
   topic: string;
@@ -27,10 +30,9 @@ export interface LevelIntroModalConfig {
 export class LevelIntroModal extends Phaser.GameObjects.Container {
   private config: LevelIntroModalConfig;
   private audio: IAudioSynthesizer;
-  private backdrop!: Phaser.GameObjects.Rectangle;
-  private panelGraphics!: Phaser.GameObjects.Graphics;
   private startButtonContainer!: Phaser.GameObjects.Container;
   private isDismissed: boolean = false;
+  private resizeHandler?: () => void;
 
   constructor(scene: Phaser.Scene, config: LevelIntroModalConfig) {
     super(scene, 0, 0);
@@ -40,222 +42,8 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
 
     this.buildUI(scene);
 
-    // Add to scene display list and position at highest depth
     scene.add.existing(this);
     this.setDepth(900);
-  }
-
-  private getTopicColor(topic: string): { primary: number; border: number; text: string } {
-    switch (topic.toLowerCase()) {
-      case 'phonics':
-        return { primary: 0x0284c7, border: 0x0369a1, text: '#0284c7' }; // Sky 600 / 700
-      case 'morphology':
-        return { primary: 0xd97706, border: 0xb45309, text: '#d97706' }; // Amber 600 / 700
-      case 'vocabulary':
-        return { primary: 0x7c3aed, border: 0x6d28d9, text: '#7c3aed' }; // Violet 600 / 700
-      case 'math':
-        return { primary: 0x059669, border: 0x047857, text: '#059669' }; // Emerald 600 / 700
-      default:
-        return { primary: 0x0284c7, border: 0x0369a1, text: '#0284c7' };
-    }
-  }
-
-  private buildUI(scene: Phaser.Scene): void {
-    const screenWidth = 480;
-    const screenHeight = 800;
-    const centerX = screenWidth / 2;
-    const centerY = screenHeight / 2;
-
-    // 1. Semi-transparent backdrop overlay to dampen background gameplay
-    this.backdrop = scene.add.rectangle(centerX, centerY, screenWidth, screenHeight, 0x071b2e, 0.85);
-    this.backdrop.setInteractive(); // Intercepts clicks behind modal
-    this.add(this.backdrop);
-
-    // 2. Card Panel Dimensions (410 x 510 px)
-    const cardW = 410;
-    const cardH = 510;
-    const cardX = centerX - cardW / 2;
-    const cardY = centerY - cardH / 2;
-
-    const topicColor = this.getTopicColor(this.config.topic);
-
-    this.panelGraphics = scene.add.graphics();
-
-    // Drop shadow
-    this.panelGraphics.fillStyle(0x000000, 0.35);
-    this.panelGraphics.fillRoundedRect(cardX + 4, cardY + 6, cardW, cardH, 24);
-
-    // Card background (Pure white for pristine contrast)
-    this.panelGraphics.fillStyle(0xffffff, 1.0);
-    this.panelGraphics.fillRoundedRect(cardX, cardY, cardW, cardH, 24);
-
-    // Accent top header band
-    this.panelGraphics.fillStyle(topicColor.primary, 1.0);
-    this.panelGraphics.fillRoundedRect(cardX, cardY, cardW, 70, { tl: 24, tr: 24, bl: 0, br: 0 });
-
-    // Outer border (3px)
-    this.panelGraphics.lineStyle(3, topicColor.border, 1.0);
-    this.panelGraphics.strokeRoundedRect(cardX, cardY, cardW, cardH, 24);
-    this.add(this.panelGraphics);
-
-    // 3. Header: Level Badge & Title
-    const badgeStr = `⭐ LEVEL ${this.config.levelNumber}: ${this.config.topic.toUpperCase()} ⭐`;
-    const badgeText = scene.add.text(centerX, cardY + 22, badgeStr, {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '13px',
-      color: '#ffffff',
-      fontStyle: 'bold'
-    }).setOrigin(0.5);
-    this.add(badgeText);
-
-    const titleText = scene.add.text(centerX, cardY + 46, this.config.title, {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '19px',
-      color: '#ffffff',
-      fontStyle: 'bold',
-      align: 'center',
-      wordWrap: { width: 380, useAdvancedWrap: true }
-    }).setOrigin(0.5);
-    this.add(titleText);
-
-    let currentY = cardY + 95;
-
-    // 4. "Your Mission" Label
-    const missionLabel = scene.add.text(centerX, currentY, '🎯 YOUR MISSION', {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '15px',
-      color: topicColor.text,
-      fontStyle: 'bold'
-    }).setOrigin(0.5);
-    this.add(missionLabel);
-
-    currentY += 28;
-
-    // 5. High-contrast Mission Prompt Box with read examples
-    const promptBoxW = 370;
-    const promptBoxH = 110;
-    const promptBox = scene.add.graphics();
-    promptBox.fillStyle(0xf8fafc, 1.0); // Slate 50
-    promptBox.lineStyle(2, 0x94a3b8, 1.0); // Slate 400
-    promptBox.fillRoundedRect(centerX - promptBoxW / 2, currentY, promptBoxW, promptBoxH, 16);
-    promptBox.strokeRoundedRect(centerX - promptBoxW / 2, currentY, promptBoxW, promptBoxH, 16);
-    this.add(promptBox);
-
-    const promptText = scene.add.text(centerX, currentY + promptBoxH / 2, this.config.prompt, {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '18px',
-      color: '#0f172a', // Slate 900 (17.8:1 contrast)
-      align: 'center',
-      fontStyle: 'bold',
-      wordWrap: { width: promptBoxW - 30, useAdvancedWrap: true }
-    }).setOrigin(0.5);
-    this.add(promptText);
-
-    currentY += promptBoxH + 20;
-
-    // 6. Anchor Read Examples / Pattern Badges
-    if (this.config.sampleWords && this.config.sampleWords.length > 0) {
-      const examplesLabel = scene.add.text(centerX, currentY, '✨ LOOK FOR EXAMPLES LIKE:', {
-        fontFamily: 'Lexend, system-ui, sans-serif',
-        fontSize: '13px',
-        color: '#475569',
-        fontStyle: 'bold'
-      }).setOrigin(0.5);
-      this.add(examplesLabel);
-
-      currentY += 24;
-
-      const wordsStr = this.config.sampleWords.map(w => `"${w}"`).join('   •   ');
-      const examplesBoxW = 350;
-      const examplesBoxH = 44;
-      const examplesBg = scene.add.graphics();
-      examplesBg.fillStyle(0xf0fdf4, 1.0); // Emerald 50
-      examplesBg.lineStyle(2, 0x86efac, 1.0); // Emerald 300
-      examplesBg.fillRoundedRect(centerX - examplesBoxW / 2, currentY, examplesBoxW, examplesBoxH, 12);
-      examplesBg.strokeRoundedRect(centerX - examplesBoxW / 2, currentY, examplesBoxW, examplesBoxH, 12);
-      this.add(examplesBg);
-
-      const wordsText = scene.add.text(centerX, currentY + examplesBoxH / 2, wordsStr, {
-        fontFamily: 'Lexend, system-ui, sans-serif',
-        fontSize: '17px',
-        color: '#15803d', // Emerald 700
-        fontStyle: 'bold',
-        align: 'center'
-      }).setOrigin(0.5);
-      this.add(wordsText);
-
-      currentY += examplesBoxH + 18;
-    } else if (this.config.description) {
-      const descText = scene.add.text(centerX, currentY + 15, this.config.description, {
-        fontFamily: 'Lexend, system-ui, sans-serif',
-        fontSize: '15px',
-        color: '#334155',
-        align: 'center',
-        wordWrap: { width: 350, useAdvancedWrap: true }
-      }).setOrigin(0.5);
-      this.add(descText);
-
-      currentY += 50;
-    }
-
-    // 7. "Hear Mission" TTS audio button (>= 48px touch target: 164 x 48 px)
-    const listenBtnY = cardY + cardH - 106;
-    const listenBtn = scene.add.container(centerX, listenBtnY);
-    const listenBg = scene.add.graphics();
-    listenBg.fillStyle(0xf1f5f9, 1.0);
-    listenBg.lineStyle(2, 0x94a3b8, 1.0);
-    listenBg.fillRoundedRect(-82, -24, 164, 48, 12);
-    listenBg.strokeRoundedRect(-82, -24, 164, 48, 12);
-    const listenText = scene.add.text(0, 0, '🔊 Hear Mission', {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '15px',
-      color: '#1e293b',
-      fontStyle: 'bold',
-      align: 'center'
-    }).setOrigin(0.5);
-    listenBtn.add([listenBg, listenText]);
-    listenBtn.setSize(164, 48);
-    listenBtn.setInteractive({ useHandCursor: true });
-    listenBtn.on('pointerdown', () => {
-      this.audio.playClick();
-      this.speakMission();
-    });
-    this.add(listenBtn);
-
-    // 8. "Start Level! Let's Play!" Button (Touch target >= 48px: 240 x 56 px)
-    const btnY = cardY + cardH - 44;
-    this.startButtonContainer = scene.add.container(centerX, btnY);
-
-    const btnBg = scene.add.graphics();
-    btnBg.fillStyle(0x16a34a, 1.0); // Emerald green 600
-    btnBg.lineStyle(2, 0x15803d, 1.0); // Emerald 700
-    btnBg.fillRoundedRect(-120, -28, 240, 56, 16);
-    btnBg.strokeRoundedRect(-120, -28, 240, 56, 16);
-    this.startButtonContainer.add(btnBg);
-
-    const btnText = scene.add.text(0, 0, "Let's Play! 🍎", {
-      fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '20px',
-      color: '#ffffff',
-      fontStyle: 'bold',
-      align: 'center'
-    }).setOrigin(0.5);
-    this.startButtonContainer.add(btnText);
-
-    this.startButtonContainer.setSize(240, 56);
-    this.startButtonContainer.setInteractive({ useHandCursor: true });
-
-    this.startButtonContainer.on('pointerover', () => {
-      this.startButtonContainer.setScale(1.03);
-    });
-    this.startButtonContainer.on('pointerout', () => {
-      this.startButtonContainer.setScale(1.0);
-    });
-    this.startButtonContainer.on('pointerdown', () => {
-      this.dismiss();
-    });
-
-    this.add(this.startButtonContainer);
 
     // Auto-speak mission prompt if TTS is enabled and audio is not muted
     if (this.audio.isTtsEnabled() && !this.audio.isMuted()) {
@@ -267,21 +55,307 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
       scene.input.keyboard.once('keydown-ENTER', () => this.dismiss());
       scene.input.keyboard.once('keydown-SPACE', () => this.dismiss());
     }
+
+    // Live resize reflow
+    this.resizeHandler = () => {
+      if (!this.isDismissed && this.active && this.scene) {
+        this.removeAll(true);
+        this.buildUI(this.scene);
+      }
+    };
+    scene.scale?.on?.('resize', this.resizeHandler);
   }
 
-  /**
-   * Speaks the level mission prompt via TTS
-   */
+  private buildUI(scene: Phaser.Scene): void {
+    const viewW = scene.cameras?.main?.width || 480;
+    const viewH = scene.cameras?.main?.height || 800;
+    const metrics = getViewportMetrics(viewW, viewH);
+    const { width, height, isLandscape, isCompactHeight } = metrics;
+    const centerX = Math.round(width / 2);
+    const centerY = Math.round(height / 2);
+
+    const topicTheme = TOPIC_THEMES[this.config.topic.toLowerCase()] ?? TOPIC_THEMES.phonics!;
+
+    // 1. Backdrop overlay
+    const backdrop = scene.add.rectangle(centerX, centerY, width, height, THEME_COLORS.nightBackdrop, 0.8);
+    backdrop.setInteractive();
+    this.add(backdrop);
+
+    const useHorizontalSplit = isLandscape && (isCompactHeight || width >= 660);
+
+    if (useHorizontalSplit) {
+      // 2-Column Landscape Storybook Card (fits comfortably even on 844x390 landscape phones!)
+      const cardW = Math.min(width - 32, 680);
+      const cardH = Math.min(height - 28, 340);
+      const cardX = Math.round(centerX - cardW / 2);
+      const cardY = Math.round(centerY - cardH / 2);
+      const headerH = 62;
+
+      const panelGraphics = scene.add.graphics();
+      drawStoryCard(panelGraphics, cardX, cardY, cardW, cardH, {
+        radius: 24,
+        fillColor: THEME_COLORS.creamCard,
+        borderColor: topicTheme.border,
+        borderWidth: 3,
+        headerColor: topicTheme.primary,
+        headerHeight: headerH
+      });
+      this.add(panelGraphics);
+
+      const badgeStr = `LEVEL ${this.config.levelNumber} • ${this.config.topic.toUpperCase()}`;
+      this.add(
+        createCrispText(scene, centerX, cardY + 20, badgeStr, {
+          fontSize: '12px',
+          color: '#e0f2fe',
+          fontStyle: 'bold'
+        }).setOrigin(0.5)
+      );
+
+      this.add(
+        createCrispText(scene, centerX, cardY + 44, this.config.title, {
+          fontSize: '19px',
+          color: '#ffffff',
+          fontStyle: 'bold'
+        }).setOrigin(0.5)
+      );
+
+      // Left Column: Mission Prompt & Examples
+      const leftW = Math.round(cardW * 0.56);
+      const leftCenterX = cardX + Math.round(leftW / 2) + 16;
+      const bodyTop = cardY + headerH + 16;
+
+      this.add(
+        createCrispText(scene, leftCenterX, bodyTop + 6, 'YOUR MISSION', {
+          fontSize: '12px',
+          color: topicTheme.textHex,
+          fontStyle: 'bold'
+        }).setOrigin(0.5)
+      );
+
+      const boxW = leftW - 20;
+      const boxH = 96;
+      const promptBox = scene.add.graphics();
+      promptBox.fillStyle(0xffffff, 1);
+      promptBox.lineStyle(2, THEME_COLORS.slateBorder, 1);
+      promptBox.fillRoundedRect(leftCenterX - boxW / 2, bodyTop + 20, boxW, boxH, 14);
+      promptBox.strokeRoundedRect(leftCenterX - boxW / 2, bodyTop + 20, boxW, boxH, 14);
+      this.add(promptBox);
+
+      this.add(
+        createCrispText(scene, leftCenterX, bodyTop + 20 + boxH / 2, this.config.prompt, {
+          fontSize: '17px',
+          color: '#0f172a',
+          fontStyle: 'bold',
+          align: 'center',
+          wordWrap: { width: boxW - 24, useAdvancedWrap: true }
+        }).setOrigin(0.5)
+      );
+
+      if (this.config.sampleWords && this.config.sampleWords.length > 0) {
+        const wordsStr = this.config.sampleWords.map((w) => `"${w}"`).join('  •  ');
+        const exY = bodyTop + boxH + 34;
+        const exBg = scene.add.graphics();
+        exBg.fillStyle(THEME_COLORS.emeraldSoft, 1);
+        exBg.lineStyle(2, 0x86efac, 1);
+        exBg.fillRoundedRect(leftCenterX - boxW / 2, exY, boxW, 42, 12);
+        exBg.strokeRoundedRect(leftCenterX - boxW / 2, exY, boxW, 42, 12);
+        this.add(exBg);
+
+        this.add(
+          createCrispText(scene, leftCenterX, exY + 21, wordsStr, {
+            fontSize: '15px',
+            color: '#15803d',
+            fontStyle: 'bold',
+            align: 'center'
+          }).setOrigin(0.5)
+        );
+      }
+
+      // Right Column: Princess Penelope + Audio + Play CTA
+      const rightCenterX = cardX + leftW + Math.round((cardW - leftW) / 2);
+
+      if (scene.textures.exists('atlas')) {
+        const princess = scene.add.image(rightCenterX, bodyTop + 44, 'atlas', 'princess-idle-1');
+        princess.setDisplaySize(54, 72);
+        this.add(princess);
+      }
+
+      const listenBtn = createPillButton(scene, {
+        x: rightCenterX,
+        y: cardY + cardH - 114,
+        width: 210,
+        height: 48,
+        label: '🔊 Hear Mission',
+        fillColor: 0xf1f5f9,
+        borderColor: 0x94a3b8,
+        textColor: '#0f172a',
+        fontSize: '15px',
+        onClick: () => this.speakMission()
+      });
+      this.add(listenBtn);
+
+      this.startButtonContainer = createPillButton(scene, {
+        x: rightCenterX,
+        y: cardY + cardH - 50,
+        width: 240,
+        height: 56,
+        label: "Let's Play! ▶",
+        fillColor: THEME_COLORS.emeraldPrimary,
+        borderColor: THEME_COLORS.emeraldDark,
+        fontSize: '19px',
+        onClick: () => this.dismiss()
+      });
+      this.add(this.startButtonContainer);
+    } else {
+      // Portrait Vertical Storybook Card
+      const cardW = Math.min(width - 32, 420);
+      const cardH = Math.min(height - 40, 500);
+      const cardX = Math.round(centerX - cardW / 2);
+      const cardY = Math.round(centerY - cardH / 2);
+      const headerH = 72;
+
+      const panelGraphics = scene.add.graphics();
+      drawStoryCard(panelGraphics, cardX, cardY, cardW, cardH, {
+        radius: 24,
+        fillColor: THEME_COLORS.creamCard,
+        borderColor: topicTheme.border,
+        borderWidth: 3,
+        headerColor: topicTheme.primary,
+        headerHeight: headerH
+      });
+      this.add(panelGraphics);
+
+      const badgeStr = `LEVEL ${this.config.levelNumber} • ${this.config.topic.toUpperCase()}`;
+      this.add(
+        createCrispText(scene, centerX, cardY + 22, badgeStr, {
+          fontSize: '13px',
+          color: '#e0f2fe',
+          fontStyle: 'bold'
+        }).setOrigin(0.5)
+      );
+
+      this.add(
+        createCrispText(scene, centerX, cardY + 48, this.config.title, {
+          fontSize: '20px',
+          color: '#ffffff',
+          fontStyle: 'bold',
+          align: 'center',
+          wordWrap: { width: cardW - 32, useAdvancedWrap: true }
+        }).setOrigin(0.5)
+      );
+
+      let currentY = cardY + headerH + 24;
+
+      this.add(
+        createCrispText(scene, centerX, currentY, 'YOUR MISSION', {
+          fontSize: '14px',
+          color: topicTheme.textHex,
+          fontStyle: 'bold'
+        }).setOrigin(0.5)
+      );
+
+      currentY += 22;
+
+      const promptBoxW = cardW - 40;
+      const promptBoxH = 104;
+      const promptBox = scene.add.graphics();
+      promptBox.fillStyle(0xffffff, 1);
+      promptBox.lineStyle(2, THEME_COLORS.slateBorder, 1);
+      promptBox.fillRoundedRect(centerX - promptBoxW / 2, currentY, promptBoxW, promptBoxH, 16);
+      promptBox.strokeRoundedRect(centerX - promptBoxW / 2, currentY, promptBoxW, promptBoxH, 16);
+      this.add(promptBox);
+
+      this.add(
+        createCrispText(scene, centerX, currentY + promptBoxH / 2, this.config.prompt, {
+          fontSize: '18px',
+          color: '#0f172a',
+          fontStyle: 'bold',
+          align: 'center',
+          wordWrap: { width: promptBoxW - 28, useAdvancedWrap: true }
+        }).setOrigin(0.5)
+      );
+
+      currentY += promptBoxH + 18;
+
+      if (this.config.sampleWords && this.config.sampleWords.length > 0) {
+        this.add(
+          createCrispText(scene, centerX, currentY, 'LOOK FOR EXAMPLES LIKE:', {
+            fontSize: '12px',
+            color: '#475569',
+            fontStyle: 'bold'
+          }).setOrigin(0.5)
+        );
+        currentY += 18;
+
+        const wordsStr = this.config.sampleWords.map((w) => `"${w}"`).join('  •  ');
+        const exW = cardW - 48;
+        const exH = 44;
+        const examplesBg = scene.add.graphics();
+        examplesBg.fillStyle(THEME_COLORS.emeraldSoft, 1);
+        examplesBg.lineStyle(2, 0x86efac, 1);
+        examplesBg.fillRoundedRect(centerX - exW / 2, currentY, exW, exH, 12);
+        examplesBg.strokeRoundedRect(centerX - exW / 2, currentY, exW, exH, 12);
+        this.add(examplesBg);
+
+        this.add(
+          createCrispText(scene, centerX, currentY + exH / 2, wordsStr, {
+            fontSize: '16px',
+            color: '#15803d',
+            fontStyle: 'bold',
+            align: 'center'
+          }).setOrigin(0.5)
+        );
+      } else if (this.config.description) {
+        this.add(
+          createCrispText(scene, centerX, currentY + 22, this.config.description, {
+            fontSize: '15px',
+            color: '#334155',
+            align: 'center',
+            wordWrap: { width: cardW - 48, useAdvancedWrap: true }
+          }).setOrigin(0.5)
+        );
+      }
+
+      const listenBtn = createPillButton(scene, {
+        x: centerX,
+        y: cardY + cardH - 110,
+        width: 190,
+        height: 48,
+        label: '🔊 Hear Mission',
+        fillColor: 0xf1f5f9,
+        borderColor: 0x94a3b8,
+        textColor: '#0f172a',
+        fontSize: '15px',
+        onClick: () => this.speakMission()
+      });
+      this.add(listenBtn);
+
+      this.startButtonContainer = createPillButton(scene, {
+        x: centerX,
+        y: cardY + cardH - 46,
+        width: 240,
+        height: 56,
+        label: "Let's Play! ▶",
+        fillColor: THEME_COLORS.emeraldPrimary,
+        borderColor: THEME_COLORS.emeraldDark,
+        fontSize: '20px',
+        onClick: () => this.dismiss()
+      });
+      this.add(this.startButtonContainer);
+    }
+  }
+
   public speakMission(): void {
     this.audio.speakPrompt(`${this.config.title}. ${this.config.prompt}`).catch(() => {});
   }
 
-  /**
-   * Dismisses the modal and starts level gameplay
-   */
   public dismiss(): void {
     if (this.isDismissed) return;
     this.isDismissed = true;
+
+    if (this.resizeHandler && this.scene?.scale) {
+      this.scene.scale.off('resize', this.resizeHandler);
+    }
 
     this.audio.playClick();
     this.audio.stopSpeaking();

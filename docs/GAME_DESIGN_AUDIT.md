@@ -119,3 +119,26 @@
 4. **Peak-End Celebrations & Zeigarnik Bridges** — `RoundSummaryScene.ts`
 5. **CastleScene 480×800 Spatial & Marketplace Fixes** — `CastleScene.ts`
 6. **Test Hardening & Verification** — `tests/gameplay.test.ts`, `tests/progression.test.ts`, `tests/marketplace.test.ts`
+
+---
+
+## Audit Pass 2 — Visual Craft, HiDPI Typography, Menu Rethink & Landscape Responsiveness (2026-11-29)
+
+### Phase 1: Code-Grounded Visual & Spatial Extraction
+1. **Fuzzy Text & Soft Sprites (`src/main.ts:46-55`):** Fixed `480×800` `Phaser.Scale.FIT` canvas with `resolution: 1` `Phaser.GameObjects.Text` stretched `2×–3.5×` on Retina displays, causing blurry `13–15px` Lexend text; `initApp()` booted before `document.fonts.ready`; pixel sprites lacked explicit `NEAREST` filtering.
+2. **Broken Landscape Mode (`public/manifest.json:10`, all scenes/UI):** Manifest locked `"orientation": "portrait"`; `HUD`, `LevelIntroModal`, `TeachingCard`, `OrchardView`, `CastleScene`, `MenuScene`, and `RoundSummaryScene` hardcoded `480`/`800` with zero `scale.on('resize')` handlers; `GameScene.ts:397` hardcoded `600px` drop speed regardless of viewport height.
+3. **Cramped Menus & Atlas Artifacts (`MenuScene.ts`, `PreloadScene.ts`, `public/assets/atlas.png`):** Cramped `118px` dark header slab, unrendered fruit icons on topic tabs, no Quick Play hero CTA, flat empty preload screen, clunky gray pixel HUD buttons, and chroma-key green halos/stray top lines on `lamppost`, `bookshelf`, `princess-catch`, `chandelier`, `throne`, `fountain`, and `tea-table`.
+
+### Phase 2: Key 14-Lens Refurbishment Moves
+- **One Thing To Remove (Pass 2):** Removed the cramped 2-tier dark header slab + monotonous 5-row text wall with redundant emoji prefixes in `MenuScene.ts`, substituting a clean floating top bar, a prominent **"Continue / Quick Play"** hero card with Princess Penelope, icon-backed Topic Tabs, a unified Castle/Orchard destination dock, and a 2-column landscape Storybook Hub.
+- **Fairness & Flow (Landscape Parity):** Computed fall speed dynamically from actual playfield drop distance (`computeFallSpeed`) and centered the 3-lane playfield corridor (`maxWidth: 700px`) in landscape so reading time and scan distance match portrait.
+- **Craft & Crispness:** Built `src/ui/theme.ts` (`createCrispText` at `resolution = clamp(dpr, 2, 3)`, `NEAREST` filter exclusively on pixel-art textures, crisp HiDPI vector-drawn HUD & navigation controls, tactile 3D-lip pill buttons) and `src/ui/layout.ts` (`getViewportMetrics`, `fitCoverRect`, `projectNormalizedSlot`).
+- **Dedicated Landscape Backdrops & Sprite Hygiene:** Cleaned chroma-key green artifacts on 17 atlas sprites and packed 3 new `16:9` (`480×270`) landscape pixel-art backdrops (`background-landscape`, `castle-exterior-landscape`, `castle-interior-landscape`) into a single power-of-two `2048×1024` atlas (`scripts/extend_and_clean_atlas.py`).
+
+### Phase 3: Implemented Workstreams (Pass 2)
+1. **HiDPI Rendering & Responsive Foundation** — `index.html`, `public/manifest.json`, `src/main.ts`, `src/ui/layout.ts`, `src/ui/theme.ts`
+2. **Atlas Cleanup & 16:9 Landscape Backdrops** — `scripts/extend_and_clean_atlas.py`, `public/assets/atlas.png`, `public/assets/atlas.json`
+3. **Crisp HUD & Responsive Modals** — `src/ui/HUD.ts`, `src/ui/LevelIntroModal.ts`, `src/ui/TeachingCard.ts`, `src/ui/OrchardView.ts`
+4. **Dual-Orientation Scene Overhaul** — `src/scenes/PreloadScene.ts`, `src/scenes/MenuScene.ts`, `src/scenes/GameScene.ts`, `src/scenes/RoundSummaryScene.ts`, `src/scenes/OrchardScene.ts`, `src/scenes/CastleScene.ts`
+5. **Test Hardening & Multi-Viewport Visual Verification** — `tests/layout.test.ts` + updated viewport/atlas/PWA suites + headless Chromium visual inspection across portrait & landscape.
+

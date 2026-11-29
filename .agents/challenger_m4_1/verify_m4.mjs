@@ -98,14 +98,14 @@ assert(
 );
 
 assert(
-  /Phaser\.Math\.Clamp\([^\n]+,\s*55,\s*width\s*-\s*55\)/.test(gameSceneSource),
-  'GameScene.ts clamps basket between 55 and width - 55 (425)',
+  /Phaser\.Math\.Clamp\([^\n]+,\s*(?:55|m\.playfield\.left\s*\+\s*55|metrics\.playfield\.left\s*\+\s*55),\s*(?:width|m\.playfield\.right|metrics\.playfield\.right)\s*-\s*55\)/.test(gameSceneSource),
+  'GameScene.ts clamps basket strictly inside playfield with 55px margin',
   'Basket visual clamping confirmed'
 );
 
 assert(
-  /pointer\.y\s*>\s*height\s*-\s*140/.test(gameSceneSource),
-  'GameScene.ts filters basket tap/drag to lower playfield (pointer.y > height - 140)',
+  /pointer\.y\s*>\s*(?:height|curH)\s*-\s*140/.test(gameSceneSource),
+  'GameScene.ts filters basket tap/drag to lower playfield (pointer.y > curH - 140)',
   'A11y thumb-zone touch navigation confirmed'
 );
 

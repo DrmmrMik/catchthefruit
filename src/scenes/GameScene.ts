@@ -6,6 +6,8 @@ import { audioService } from '../services/audio.service';
 import { HUD } from '../ui/HUD';
 import { TeachingCard } from '../ui/TeachingCard';
 import { LevelIntroModal } from '../ui/LevelIntroModal';
+import { computeFallSpeed, fitCoverRect, getViewportMetrics } from '../ui/layout';
+import { THEME_COLORS, createCrispText, createPillButton, drawStoryCard } from '../ui/theme';
 
 export interface GameSceneData {
   topic: TopicType;
@@ -32,6 +34,7 @@ export class GameScene extends Phaser.Scene {
   private skipIntro: boolean = false;
 
   private hud!: HUD;
+  private bgImage?: Phaser.GameObjects.Image;
   private basket!: Phaser.GameObjects.Image;
   private princess!: Phaser.GameObjects.Sprite;
   private questions: CurriculumItem[] = [];
@@ -52,6 +55,7 @@ export class GameScene extends Phaser.Scene {
 
   private waveSpawnTimer?: Phaser.Time.TimerEvent;
   private pauseOverlay?: Phaser.GameObjects.Container;
+  private resizeHandler?: () => void;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private keyA?: Phaser.Input.Keyboard.Key;
   private keyD?: Phaser.Input.Keyboard.Key;
@@ -79,6 +83,7 @@ export class GameScene extends Phaser.Scene {
     this.roundCoinsEarned = 0;
     this.lastCorrectLane = -1;
     this.sameLaneStreak = 0;
+    this.bgImage = undefined;
 
     if (this.waveSpawnTimer) {
       this.waveSpawnTimer.remove();
@@ -90,15 +95,31 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  create(): void {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+  private updateBackdrop(width: number, height: number): void {
+    const isLandscape = width > height;
+    const bgKey =
+      isLandscape && this.textures.exists('background-landscape')
+        ? 'background-landscape'
+        : this.textures.exists('background')
+          ? 'background'
+          : '';
 
-    // Magical Royal Orchard Background Image (if loaded) or daylight fallback
-    if (this.textures.exists('background')) {
-      const bg = this.add.image(width / 2, height / 2, 'background');
-      bg.setDisplaySize(width, height);
-      bg.setDepth(0);
+    if (bgKey) {
+      if (!this.bgImage) {
+        this.bgImage = this.add.image(width / 2, height / 2, bgKey).setDepth(0);
+      } else if (this.bgImage.texture.key !== bgKey) {
+        this.bgImage.setTexture(bgKey);
+      }
+      const tex = this.textures.get(bgKey).getSourceImage();
+      const cover = fitCoverRect(
+        tex.width || (isLandscape ? 480 : 240),
+        tex.height || (isLandscape ? 270 : 400),
+        width,
+        height
+      );
+      this.bgImage.x = cover.x + cover.width / 2;
+      this.bgImage.y = cover.y + cover.height / 2;
+      this.bgImage.setDisplaySize(cover.width, cover.height);
     } else {
       this.cameras.main.setBackgroundColor('#e0f2fe');
       const grass = this.add.graphics();
@@ -107,6 +128,23 @@ export class GameScene extends Phaser.Scene {
       grass.fillStyle(0x4ade80, 1);
       grass.fillRect(0, height - 90, width, 8);
     }
+  }
+
+  private getBasketY(height: number): number {
+    return height < 520 ? height - 34 : height - 46;
+  }
+
+  private getPrincessY(height: number): number {
+    return this.getBasketY(height) - 26;
+  }
+
+  create(): void {
+    const width = this.cameras.main.width;
+    const height = this.cameras.main.height;
+    const metrics = getViewportMetrics(width, height);
+
+    // Magical Royal Orchard Backdrop (dedicated landscape art when wide, portrait art when tall)
+    this.updateBackdrop(width, height);
 
     // Fixed-timestep Arcade Physics
     this.physics.world.fixedStep = true;
@@ -119,7 +157,7 @@ export class GameScene extends Phaser.Scene {
 
     const initialQuestion = this.questions[0];
 
-    // Instantiate HUD with target prompt banner
+    // Instantiate HUD with crisp controls and target prompt banner
     this.hud = new HUD(this, {
       score: this.score,
       combo: this.combo,
@@ -136,7 +174,7 @@ export class GameScene extends Phaser.Scene {
       this.hud.updateStars(levelStars);
       this.reducedMotion = isReducedMotionActive(progress.settings?.reducedMotion);
       if (!this.reducedMotion) {
-        this.createCozyAtmosphere(width, height);
+        this.createCozyAtmosphere(this.cameras.main.width, this.cameras.main.height);
       }
       // If wave 1 hasn't spawned yet and error history exists, apply spaced repetition weighting
       if (
@@ -155,22 +193,31 @@ export class GameScene extends Phaser.Scene {
     });
 
     // Princess Penelope Character Sprite standing on the orchard path (behind basket)
-    this.princess = this.add.sprite(width / 2, height - 72, 'atlas', 'princess-idle-1');
-    this.princess.setDisplaySize(80, 108);
+    const princessH = metrics.isCompactHeight ? 84 : 108;
+    const princessW = Math.round(princessH * (80 / 108));
+    this.princess = this.add.sprite(width / 2, this.getPrincessY(height), 'atlas', 'princess-idle-1');
+    this.princess.setDisplaySize(princessW, princessH);
     this.princess.setDepth(50);
     if (!this.reducedMotion && this.anims.exists('princess-idle')) {
       this.princess.play('princess-idle');
     }
 
-    // Interactive Royal Basket held by Princess Penelope (x=width/2, y=height-45, touch draggable)
-    this.basket = this.add.image(width / 2, height - 45, 'atlas', 'basket');
-    this.basket.setDisplaySize(96, 56);
+    // Interactive Royal Basket held by Princess Penelope
+    const basketW = metrics.isCompactHeight ? 84 : 96;
+    const basketH = metrics.isCompactHeight ? 48 : 56;
+    this.basket = this.add.image(width / 2, this.getBasketY(height), 'atlas', 'basket');
+    this.basket.setDisplaySize(basketW, basketH);
     this.basket.setDepth(60);
     this.basket.setInteractive({ draggable: true });
 
+    const clampBasketX = (rawX: number): number => {
+      const m = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
+      return Phaser.Math.Clamp(rawX, m.playfield.left + 55, m.playfield.right - 55);
+    };
+
     this.input.on('drag', (_pointer: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.GameObject, dragX: number) => {
       if (gameObject === this.basket && !this.isPaused && !this.isRemediating) {
-        const clampedX = Phaser.Math.Clamp(dragX, 55, width - 55);
+        const clampedX = clampBasketX(dragX);
         this.basket.x = clampedX;
         if (this.princess) this.princess.x = clampedX;
       }
@@ -178,8 +225,9 @@ export class GameScene extends Phaser.Scene {
 
     // Tap to move basket directly
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.y > height - 140 && !this.isPaused && !this.isRemediating) {
-        const clampedX = Phaser.Math.Clamp(pointer.x, 55, width - 55);
+      const curH = this.cameras.main.height;
+      if (pointer.y > curH - 140 && !this.isPaused && !this.isRemediating) {
+        const clampedX = clampBasketX(pointer.x);
         this.basket.x = clampedX;
         if (this.princess) this.princess.x = clampedX;
       }
@@ -187,10 +235,42 @@ export class GameScene extends Phaser.Scene {
 
     // Touch pointer drag across screen moves basket and Princess directly
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.isDown && pointer.y > height - 140 && !this.isPaused && !this.isRemediating) {
-        const clampedX = Phaser.Math.Clamp(pointer.x, 55, width - 55);
+      const curH = this.cameras.main.height;
+      if (pointer.isDown && pointer.y > curH - 140 && !this.isPaused && !this.isRemediating) {
+        const clampedX = clampBasketX(pointer.x);
         this.basket.x = clampedX;
         if (this.princess) this.princess.x = clampedX;
+      }
+    });
+
+    // Live resize reflow for portrait <-> landscape rotation
+    this.resizeHandler = () => {
+      if (!this.scene.isActive('GameScene')) return;
+      const w = this.cameras.main.width;
+      const h = this.cameras.main.height;
+      const m = getViewportMetrics(w, h);
+      this.updateBackdrop(w, h);
+      this.hud.layout(w, h);
+      if (this.basket && this.basket.active) {
+        const bw = m.isCompactHeight ? 84 : 96;
+        const bh = m.isCompactHeight ? 48 : 56;
+        this.basket.setDisplaySize(bw, bh);
+        this.basket.setPosition(clampBasketX(this.basket.x), this.getBasketY(h));
+      }
+      if (this.princess && this.princess.active) {
+        const ph = m.isCompactHeight ? 84 : 108;
+        const pw = Math.round(ph * (80 / 108));
+        this.princess.setDisplaySize(pw, ph);
+        this.princess.setPosition(this.basket.x, this.getPrincessY(h));
+      }
+      if (this.pauseOverlay && this.pauseOverlay.active) {
+        this.pauseOverlay.setPosition(w / 2, h / 2);
+      }
+    };
+    this.scale?.on?.('resize', this.resizeHandler);
+    this.events?.once?.('shutdown', () => {
+      if (this.resizeHandler) {
+        this.scale?.off?.('resize', this.resizeHandler);
       }
     });
 
@@ -242,66 +322,53 @@ export class GameScene extends Phaser.Scene {
       const height = this.cameras.main.height;
 
       this.pauseOverlay = this.add.container(width / 2, height / 2).setName('pauseOverlay').setDepth(800);
-      const bg = this.add.rectangle(0, 0, width, height, 0x0f172a, 0.7);
+      const bg = this.add.rectangle(0, 0, width * 2, height * 2, THEME_COLORS.nightBackdrop, 0.72);
       bg.setInteractive(); // Intercepts clicks on backdrop
 
+      const cardW = Math.min(width - 32, 340);
+      const cardH = 248;
       const pauseCard = this.add.graphics();
-      pauseCard.fillStyle(0xffffff, 1);
-      pauseCard.fillRoundedRect(-150, -116, 300, 232, 20);
+      drawStoryCard(pauseCard, -cardW / 2, -cardH / 2, cardW, cardH, {
+        radius: 22,
+        fillColor: THEME_COLORS.creamCard,
+        borderColor: THEME_COLORS.skyPrimary,
+        borderWidth: 3
+      });
 
-      const pausedTitle = this.add.text(0, -76, 'GAME PAUSED', {
-        fontFamily: 'Lexend, sans-serif',
-        fontSize: '20px',
+      const pausedTitle = createCrispText(this, 0, -82, 'GAME PAUSED', {
+        fontSize: '22px',
         color: '#0f172a',
         fontStyle: 'bold'
       }).setOrigin(0.5);
 
-      const helpTip = this.add.text(0, -44, 'Tap fruit or move basket (← → / A D)', {
-        fontFamily: 'Lexend, sans-serif',
+      const helpTip = createCrispText(this, 0, -48, 'Tap fruit or move basket (← → / A D)', {
         fontSize: '13px',
-        color: '#334155'
+        color: '#475569'
       }).setOrigin(0.5);
 
-      const resumeBtn = this.add.container(0, 10);
-      const resumeBg = this.add.graphics();
-      resumeBg.fillStyle(0x0284c7, 1);
-      resumeBg.fillRoundedRect(-90, -24, 180, 48, 12);
-      const resumeText = this.add.text(0, 0, 'RESUME ▶', {
-        fontFamily: 'Lexend, sans-serif',
-        fontSize: '15px',
-        color: '#ffffff',
-        fontStyle: 'bold'
-      }).setOrigin(0.5);
-      resumeBtn.add([resumeBg, resumeText]);
-      resumeBtn.setSize(180, 48);
-      resumeBtn.setInteractive(
-        new Phaser.Geom.Rectangle(-90, -24, 180, 48),
-        Phaser.Geom.Rectangle.Contains
-      );
-      resumeBtn.on('pointerdown', () => {
-        audioService.playClick();
-        this.togglePause();
+      const resumeBtn = createPillButton(this, {
+        x: 0,
+        y: 8,
+        width: 210,
+        height: 50,
+        label: 'RESUME ▶',
+        fillColor: THEME_COLORS.emeraldPrimary,
+        borderColor: THEME_COLORS.emeraldDark,
+        fontSize: '16px',
+        onClick: () => this.togglePause()
       });
 
-      const quitBtn = this.add.container(0, 70);
-      const quitBg = this.add.graphics();
-      quitBg.fillStyle(0xe2e8f0, 1);
-      quitBg.fillRoundedRect(-90, -24, 180, 48, 10);
-      const quitText = this.add.text(0, 0, 'MAIN MENU', {
-        fontFamily: 'Lexend, sans-serif',
-        fontSize: '14px',
-        color: '#334155',
-        fontStyle: 'bold'
-      }).setOrigin(0.5);
-      quitBtn.add([quitBg, quitText]);
-      quitBtn.setSize(180, 48);
-      quitBtn.setInteractive(
-        new Phaser.Geom.Rectangle(-90, -24, 180, 48),
-        Phaser.Geom.Rectangle.Contains
-      );
-      quitBtn.on('pointerdown', () => {
-        audioService.playClick();
-        this.scene.start('MenuScene', { topic: this.topic });
+      const quitBtn = createPillButton(this, {
+        x: 0,
+        y: 72,
+        width: 210,
+        height: 48,
+        label: 'MAIN MENU',
+        fillColor: 0xe2e8f0,
+        borderColor: 0x94a3b8,
+        textColor: '#1e293b',
+        fontSize: '15px',
+        onClick: () => this.scene.start('MenuScene', { topic: this.topic })
       });
 
       this.pauseOverlay.add([bg, pauseCard, pausedTitle, helpTip, resumeBtn, quitBtn]);
@@ -332,7 +399,7 @@ export class GameScene extends Phaser.Scene {
 
     // Unbiased Fisher-Yates shuffle with anti-streak lane guard (never same lane >2 waves in a row)
     const optionsToSpawn = CurriculumService.fisherYatesShuffle(question.options);
-    const width = this.cameras.main.width;
+    const metrics = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
     const laneCount = Math.min(optionsToSpawn.length, 3);
     const waveOptions = optionsToSpawn.slice(0, laneCount);
 
@@ -352,11 +419,14 @@ export class GameScene extends Phaser.Scene {
       this.sameLaneStreak = 1;
     }
 
-    const laneWidth = (width - 80) / laneCount;
+    const lanePad = 36;
+    const laneSpan = Math.max(240, metrics.playfield.width - lanePad * 2);
+    const laneWidth = laneSpan / laneCount;
 
     waveOptions.forEach((option, idx) => {
-      const spawnX = 50 + idx * laneWidth + laneWidth / 2 + (Math.random() * 20 - 10);
-      const spawnY = 120 + Math.random() * 20;
+      const jitter = Math.random() * 18 - 9;
+      const spawnX = Math.round(metrics.playfield.left + lanePad + idx * laneWidth + laneWidth / 2 + jitter);
+      const spawnY = Math.round(metrics.playfield.top + Math.random() * 14);
 
       this.createFruitItem(spawnX, spawnY, option, question);
     });
@@ -365,36 +435,42 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createFruitItem(x: number, y: number, option: OptionItem, question: CurriculumItem): void {
-    const container = this.add.container(x, y);
+    const container = this.add.container(x, y).setDepth(40);
+    const metrics = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
 
     // Fruit Sprite (64x64px, touch hit target >= 48px)
     const fruitFrame = option.fruitType || 'apple';
-    const sprite = this.add.image(0, -12, 'atlas', fruitFrame);
+    const sprite = this.add.image(0, -14, 'atlas', fruitFrame);
     sprite.setDisplaySize(64, 64);
 
-    // Word Pill Badge
-    const pillBg = this.add.graphics();
-    pillBg.fillStyle(0xffffff, 0.95);
-    pillBg.lineStyle(2, 0x0284c7, 1);
-    const textLen = option.text.length;
-    const pillW = Math.max(textLen * 11 + 24, 72);
-    pillBg.fillRoundedRect(-pillW / 2, 16, pillW, 30, 10);
-    pillBg.strokeRoundedRect(-pillW / 2, 16, pillW, 30, 10);
-
-    const label = this.add.text(0, 31, option.text, {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '14px',
+    // Crisp HiDPI Word Pill Badge with subtle elevation shadow
+    const fontSize = metrics.isCompactHeight ? '15px' : '16px';
+    const label = createCrispText(this, 0, 32, option.text, {
+      fontSize,
       color: '#0f172a',
       fontStyle: 'bold'
     }).setOrigin(0.5);
 
+    const measuredW = Math.ceil(label.width || option.text.length * 11);
+    const pillW = Math.max(measuredW + 26, 78);
+    const pillH = 34;
+
+    const pillBg = this.add.graphics();
+    pillBg.fillStyle(0x0f172a, 0.16);
+    pillBg.fillRoundedRect(-pillW / 2 + 1, 17, pillW, pillH, 12);
+    pillBg.fillStyle(0xffffff, 0.98);
+    pillBg.lineStyle(2.5, THEME_COLORS.skyPrimary, 1);
+    pillBg.fillRoundedRect(-pillW / 2, 15, pillW, pillH, 12);
+    pillBg.strokeRoundedRect(-pillW / 2, 15, pillW, pillH, 12);
+
     container.add([sprite, pillBg, label]);
-    const hitWidth = Math.max(pillW, 64);
-    const hitHeight = 74;
+    const hitWidth = Math.max(pillW, 68);
+    const hitHeight = 82;
     container.setSize(hitWidth, hitHeight);
 
-    // Calculate fall speed (pixels per second to cross 600px in fallDurationMs)
-    const speed = 600 / (this.fallDurationMs / 1000);
+    // Fair fall speed calibrated to actual playfield drop distance so landscape & portrait give identical reading time
+    const dropDistance = Math.max(180, this.getBasketY(metrics.height) - y);
+    const speed = computeFallSpeed(dropDistance, this.fallDurationMs);
 
     const activeFruit: ActiveFruit = {
       container,
@@ -427,17 +503,18 @@ export class GameScene extends Phaser.Scene {
     const deltaSeconds = delta / 1000;
     const width = this.cameras.main.width;
     const height = this.cameras.main.height;
+    const metrics = getViewportMetrics(width, height);
 
     // Desktop keyboard controls
     if (this.cursors || this.keyA || this.keyD) {
       const isLeft = (this.cursors?.left.isDown || this.keyA?.isDown) ?? false;
       const isRight = (this.cursors?.right.isDown || this.keyD?.isDown) ?? false;
       if (isLeft) {
-        const nextX = Phaser.Math.Clamp(this.basket.x - 400 * deltaSeconds, 55, width - 55);
+        const nextX = Phaser.Math.Clamp(this.basket.x - 420 * deltaSeconds, metrics.playfield.left + 55, metrics.playfield.right - 55);
         this.basket.x = nextX;
         if (this.princess) this.princess.x = nextX;
       } else if (isRight) {
-        const nextX = Phaser.Math.Clamp(this.basket.x + 400 * deltaSeconds, 55, width - 55);
+        const nextX = Phaser.Math.Clamp(this.basket.x + 420 * deltaSeconds, metrics.playfield.left + 55, metrics.playfield.right - 55);
         this.basket.x = nextX;
         if (this.princess) this.princess.x = nextX;
       }
@@ -716,38 +793,40 @@ export class GameScene extends Phaser.Scene {
 
   private showFeedbackToast(message: string, bgColor: string): void {
     const width = this.cameras.main.width;
-    const toast = this.add.container(width / 2, 195).setDepth(600);
+    const height = this.cameras.main.height;
+    const toastY = height < 520 ? 140 : 178;
+    const toast = this.add.container(width / 2, toastY).setDepth(600);
 
-    const textLen = message.length;
-    const toastW = Math.min(width - 40, Math.max(260, textLen * 9 + 32));
+    const label = createCrispText(this, 0, 0, message, {
+      fontSize: '13px',
+      color: '#ffffff',
+      fontStyle: 'bold',
+      wordWrap: { width: Math.min(width - 64, 460) },
+      align: 'center'
+    }).setOrigin(0.5);
+
+    const toastW = Math.min(width - 32, Math.max(240, Math.ceil(label.width || message.length * 8) + 34));
+    const toastH = Math.max(38, Math.ceil(label.height || 20) + 18);
 
     const bg = this.add.graphics();
-    bg.fillStyle(Phaser.Display.Color.HexStringToColor(bgColor).color, 0.95);
-    bg.fillRoundedRect(-toastW / 2, -18, toastW, 36, 18);
-
-    const label = this.add.text(0, 0, message, {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '12px',
-      color: '#ffffff',
-      fontStyle: 'bold'
-    }).setOrigin(0.5);
+    bg.fillStyle(Phaser.Display.Color.HexStringToColor(bgColor).color, 0.96);
+    bg.fillRoundedRect(-toastW / 2, -toastH / 2, toastW, toastH, toastH / 2);
 
     toast.add([bg, label]);
 
     this.tweens.add({
       targets: toast,
-      y: 180,
+      y: toastY - 14,
       alpha: 0,
-      delay: 1000,
+      delay: 1050,
       duration: 400,
       onComplete: () => toast.destroy()
     });
   }
 
   private showCoinFloatingText(x: number, y: number, text: string): void {
-    const coinText = this.add.text(x, y - 20, text, {
-      fontFamily: 'Lexend, sans-serif',
-      fontSize: '16px',
+    const coinText = createCrispText(this, x, y - 20, text, {
+      fontSize: '17px',
       color: '#facc15',
       fontStyle: 'bold',
       stroke: '#78350f',
@@ -771,7 +850,7 @@ export class GameScene extends Phaser.Scene {
     this.princess.setFrame('princess-catch');
 
     // Celebratory victory hop
-    const startY = this.cameras.main.height - 72;
+    const startY = this.getPrincessY(this.cameras.main.height);
     this.tweens.add({
       targets: this.princess,
       y: startY - 22,
@@ -780,7 +859,7 @@ export class GameScene extends Phaser.Scene {
       ease: 'Quad.easeOut',
       onComplete: () => {
         if (this.princess && this.princess.active) {
-          this.princess.y = startY;
+          this.princess.y = this.getPrincessY(this.cameras.main.height);
           if (this.anims.exists('princess-idle')) {
             this.princess.play('princess-idle');
           }

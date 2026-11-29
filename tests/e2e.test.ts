@@ -167,9 +167,9 @@ describe('Tier 1: Feature Coverage (F01 - F09)', () => {
       expect(manifest.scope).toBe('./');
     });
 
-    it('F02-3: locks mobile orientation to portrait', () => {
+    it('F02-3: supports dual portrait and landscape orientation (any)', () => {
       const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf-8'));
-      expect(manifest.orientation).toBe('portrait');
+      expect(manifest.orientation).toBe('any');
     });
 
     it('F02-4: defines theme_color and background_color', () => {
@@ -464,10 +464,8 @@ describe('Tier 1: Feature Coverage (F01 - F09)', () => {
       expect(gameConfig.physics?.arcade?.fps).toBe(60);
     });
 
-    it('F08-2: gameConfig specifies 480x800 portrait scaling with FIT and CENTER_BOTH', () => {
-      expect(gameConfig.width).toBe(480);
-      expect(gameConfig.height).toBe(800);
-      expect(gameConfig.scale?.mode).toBe(Phaser.Scale.FIT);
+    it('F08-2: gameConfig specifies responsive RESIZE scaling with CENTER_BOTH', () => {
+      expect(gameConfig.scale?.mode).toBe(Phaser.Scale.RESIZE);
       expect(gameConfig.scale?.autoCenter).toBe(Phaser.Scale.CENTER_BOTH);
     });
 

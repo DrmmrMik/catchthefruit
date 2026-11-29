@@ -42,16 +42,22 @@ export const GameConfigSchema = z.object({
 
 export type GameConfig = z.infer<typeof GameConfigSchema>;
 
-// Verified Phaser 4 Game Configuration with Fixed-Timestep Arcade Physics
+// Verified Phaser 4 Game Configuration with Responsive RESIZE & Fixed-Timestep Arcade Physics
 export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
-  width: 480,
-  height: 800,
+  width: typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 480,
+  height: typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 800,
   parent: 'game-container',
   backgroundColor: '#e0f2fe',
+  render: {
+    antialias: true,
+    roundPixels: true
+  },
   scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH
+    mode: Phaser.Scale.RESIZE,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    width: '100%',
+    height: '100%'
   },
   physics: {
     default: 'arcade',
@@ -77,14 +83,36 @@ export class CatchTheFruitGame extends Phaser.Game {
   }
 }
 
-// Mobile audio unlock and DOM bootstrap listener
+// Mobile audio unlock and DOM bootstrap listener (waits briefly for Lexend font readiness for crisp text)
 export function initApp(): void {
   const container = document.getElementById('game-container') || document.getElementById('app');
-  if (container) {
+  if (!container) return;
+
+  const boot = () => {
+    const w = container.clientWidth || window.innerWidth || 480;
+    const h = container.clientHeight || window.innerHeight || 800;
     new CatchTheFruitGame({
       ...gameConfig,
+      width: w,
+      height: h,
       parent: container.id
     });
+  };
+
+  if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+    let booted = false;
+    const safeBoot = () => {
+      if (booted) return;
+      booted = true;
+      boot();
+    };
+    const fallbackTimer = window.setTimeout(safeBoot, 1200);
+    document.fonts.ready.then(() => {
+      window.clearTimeout(fallbackTimer);
+      safeBoot();
+    }).catch(safeBoot);
+  } else {
+    boot();
   }
 }
 
