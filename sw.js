@@ -1,7 +1,7 @@
 // sw.js - Service Worker for Catch the Fruit PWA
 // Compliant with Android 16 / Samsung S24 Ultra and validate_pwa.py publish gate.
 
-const CACHE_NAME = 'catch-the-fruit-v1';
+const CACHE_NAME = 'catch-the-fruit-v2';
 
 // Precache list: ONLY assets guaranteed to exist in the build output.
 // validate_pwa.py scans all quoted asset strings and verifies physical existence.
