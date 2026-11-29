@@ -82,11 +82,15 @@ export function normalizePhoneticsForSpeech(text: string): string {
   // 1. Math equations conversion to natural spoken questions
   speech = speech.replace(/(\d+)\s*\+\s*(\d+)\s*=\s*\?/g, 'What is $1 plus $2?');
   speech = speech.replace(/(\d+)\s*-\s*(\d+)\s*=\s*\?/g, 'What is $1 minus $2?');
+  speech = speech.replace(/(\d+)\s*[×x*]\s*(\d+)\s*=\s*\?/gi, 'What is $1 times $2?');
+  speech = speech.replace(/(\d+)\s*÷\s*(\d+)\s*=\s*\?/g, 'What is $1 divided by $2?');
   speech = speech.replace(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*\?/g, '$1, $2, $3, what comes next?');
   speech = speech.replace(/\s*=\s*\?/g, ' equals what?');
   speech = speech.replace(/\s*=\s*/g, ' equals ');
   speech = speech.replace(/\s*(\u2192|->)\s*/g, ' makes ');
   speech = speech.replace(/\(\+\s*or\s*-\)/gi, '(plus or minus)');
+  speech = speech.replace(/\s*×\s*/g, ' times ');
+  speech = speech.replace(/\s*÷\s*/g, ' divided by ');
 
   // 2. Morphological visual segmentation (e.g. 're + play makes replay')
   speech = speech.replace(/\bre\s*\+\s*([a-zA-Z]+)/gi, 'R E plus $1');
@@ -238,6 +242,9 @@ export class AudioService implements IAudioSynthesizer {
       if (progress?.settings) {
         this.volume = progress.settings.sfxVolume;
         this.ttsEnabled = progress.settings.ttsEnabled;
+        if (typeof progress.settings.muted === 'boolean') {
+          this.muted = progress.settings.muted;
+        }
         this.updateGain();
       }
     } catch {
@@ -312,6 +319,7 @@ export class AudioService implements IAudioSynthesizer {
   public setMuted(muted: boolean): void {
     this.muted = muted;
     this.updateGain();
+    this.storage.updateSettings({ muted }).catch(() => {});
   }
 
   public isMuted(): boolean {

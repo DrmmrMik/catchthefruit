@@ -173,7 +173,7 @@ describe('Adversarial Curriculum & Zod Schema Stress Suite (Challenger M2-1)', (
         expect(MorphologyItemSchema.safeParse(malformed).success).toBe(false);
       }
 
-      const invalidAffixes = ['infix', 'circumfix', 'root', 'superfix'];
+      const invalidAffixes = ['infix', 'circumfix', 'transfix', 'superfix'];
       for (const affixType of invalidAffixes) {
         const malformed = { ...validMorphSample, affixType };
         expect(MorphologyItemSchema.safeParse(malformed).success).toBe(false);
@@ -192,7 +192,7 @@ describe('Adversarial Curriculum & Zod Schema Stress Suite (Challenger M2-1)', (
     });
 
     it('rejects MathItem with invalid operations, missing operands, or < 2 distractors', () => {
-      const invalidOps = ['multiplication', 'division', 'mod', 'square'];
+      const invalidOps = ['exponent', 'calculus', 'mod', 'square'];
       for (const operation of invalidOps) {
         const malformed = { ...validMathSample, operation };
         expect(MathItemSchema.safeParse(malformed).success).toBe(false);

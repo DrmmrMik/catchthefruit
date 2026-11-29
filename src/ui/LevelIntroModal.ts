@@ -198,18 +198,32 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
       currentY += 50;
     }
 
-    // 7. Helpful Child-friendly Gameplay Tip
-    const tipText = scene.add.text(centerX, currentY + 12, '💡 Catch matching fruit with the basket or tap them directly!', {
+    // 7. "Hear Mission" TTS audio button (>= 48px touch target: 164 x 48 px)
+    const listenBtnY = cardY + cardH - 106;
+    const listenBtn = scene.add.container(centerX, listenBtnY);
+    const listenBg = scene.add.graphics();
+    listenBg.fillStyle(0xf1f5f9, 1.0);
+    listenBg.lineStyle(2, 0x94a3b8, 1.0);
+    listenBg.fillRoundedRect(-82, -24, 164, 48, 12);
+    listenBg.strokeRoundedRect(-82, -24, 164, 48, 12);
+    const listenText = scene.add.text(0, 0, '🔊 Hear Mission', {
       fontFamily: 'Lexend, system-ui, sans-serif',
-      fontSize: '13px',
-      color: '#64748b',
-      align: 'center',
-      wordWrap: { width: 360, useAdvancedWrap: true }
+      fontSize: '15px',
+      color: '#1e293b',
+      fontStyle: 'bold',
+      align: 'center'
     }).setOrigin(0.5);
-    this.add(tipText);
+    listenBtn.add([listenBg, listenText]);
+    listenBtn.setSize(164, 48);
+    listenBtn.setInteractive({ useHandCursor: true });
+    listenBtn.on('pointerdown', () => {
+      this.audio.playClick();
+      this.speakMission();
+    });
+    this.add(listenBtn);
 
     // 8. "Start Level! Let's Play!" Button (Touch target >= 48px: 240 x 56 px)
-    const btnY = cardY + cardH - 46;
+    const btnY = cardY + cardH - 44;
     this.startButtonContainer = scene.add.container(centerX, btnY);
 
     const btnBg = scene.add.graphics();
@@ -242,6 +256,24 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
     });
 
     this.add(this.startButtonContainer);
+
+    // Auto-speak mission prompt if TTS is enabled and audio is not muted
+    if (this.audio.isTtsEnabled() && !this.audio.isMuted()) {
+      this.speakMission();
+    }
+
+    // Keyboard accessibility: ENTER or SPACE starts the level
+    if (typeof scene.input?.keyboard?.once === 'function') {
+      scene.input.keyboard.once('keydown-ENTER', () => this.dismiss());
+      scene.input.keyboard.once('keydown-SPACE', () => this.dismiss());
+    }
+  }
+
+  /**
+   * Speaks the level mission prompt via TTS
+   */
+  public speakMission(): void {
+    this.audio.speakPrompt(`${this.config.title}. ${this.config.prompt}`).catch(() => {});
   }
 
   /**
@@ -252,6 +284,7 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
     this.isDismissed = true;
 
     this.audio.playClick();
+    this.audio.stopSpeaking();
 
     if (this.config.onStart) {
       this.config.onStart();

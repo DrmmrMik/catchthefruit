@@ -11,6 +11,8 @@
 import Phaser from 'phaser';
 import { StorageService, storageService } from '../services/storage.service';
 import { IAudioSynthesizer, audioService } from '../services/audio.service';
+import { curriculumService } from '../services/curriculum.service';
+import { TopicType } from '../schema/curriculum.schema';
 import { UserProgress } from '../schema/progress.schema';
 
 export interface OrchardViewConfig {
@@ -28,36 +30,17 @@ export interface LevelMetadata {
   subtitle: string;
 }
 
-const TOPIC_LEVEL_DATA: Record<string, LevelMetadata[]> = {
-  phonics: [
-    { levelNumber: 1, name: 'Level 1: Vowel Teams', subtitle: 'ai, ay, ee, oa (single pattern)' },
-    { levelNumber: 2, name: 'Level 2: Dual "ea" Split', subtitle: 'Distinguish /ē/ vs /ĕ/' },
-    { levelNumber: 3, name: 'Level 3: R-Controlled Vowels', subtitle: 'ar, er, ir, or, ur' },
-    { levelNumber: 4, name: 'Level 4: Mixed Vowel Teams', subtitle: 'All vowel patterns + distractors' },
-    { levelNumber: 5, name: 'Level 5: Phonics Boss Round', subtitle: 'Fast-paced mastery challenge' }
-  ],
-  morphology: [
-    { levelNumber: 1, name: 'Level 1: Prefixes re- & un-', subtitle: 'replay, unpack segmentation' },
-    { levelNumber: 2, name: 'Level 2: Prefixes dis- & pre-', subtitle: 'dislike, preview' },
-    { levelNumber: 3, name: 'Level 3: Inflectional Suffixes', subtitle: '-s/-es, -ed, -ing' },
-    { levelNumber: 4, name: 'Level 4: Derivational Suffixes', subtitle: '-ful, -less, -ly, -er, -est' },
-    { levelNumber: 5, name: 'Level 5: Morphology Boss Round', subtitle: 'Multi-affix word mastery' }
-  ],
-  vocabulary: [
-    { levelNumber: 1, name: 'Level 1: Common Synonyms', subtitle: 'big/huge, fast/quick' },
-    { levelNumber: 2, name: 'Level 2: Common Antonyms', subtitle: 'hot/cold, clean/dirty' },
-    { levelNumber: 3, name: 'Level 3: Contextual Synonyms', subtitle: 'Sentence context clues' },
-    { levelNumber: 4, name: 'Level 4: Contextual Antonyms', subtitle: 'Opposite meaning in sentences' },
-    { levelNumber: 5, name: 'Level 5: Vocabulary Boss Round', subtitle: 'Synonym & antonym discrimination' }
-  ],
-  math: [
-    { levelNumber: 1, name: 'Level 1: Addition Within 20', subtitle: 'Single-digit sums' },
-    { levelNumber: 2, name: 'Level 2: Subtraction Within 20', subtitle: 'Difference equations' },
-    { levelNumber: 3, name: 'Level 3: Make a Ten', subtitle: 'Mental math strategies' },
-    { levelNumber: 4, name: 'Level 4: Skip Counting', subtitle: 'Twos, fives, and tens' },
-    { levelNumber: 5, name: 'Level 5: Math Boss Round', subtitle: 'Mixed operations speed round' }
-  ]
-};
+function getTopicLevels(topic: string): LevelMetadata[] {
+  const validTopics: TopicType[] = ['phonics', 'morphology', 'vocabulary', 'math'];
+  if (!validTopics.includes(topic as TopicType)) {
+    return [];
+  }
+  return curriculumService.getLevelsForTopic(topic as TopicType).map((lvl) => ({
+    levelNumber: lvl.levelNumber,
+    name: `Level ${lvl.levelNumber}: ${lvl.name}`,
+    subtitle: lvl.description
+  }));
+}
 
 export class OrchardView extends Phaser.GameObjects.Container {
   private config: OrchardViewConfig;
@@ -164,11 +147,12 @@ export class OrchardView extends Phaser.GameObjects.Container {
   }
 
   private buildTopicTabs(scene: Phaser.Scene): void {
+    const isGrade3 = curriculumService.getGrade() === 'grade3';
     const topics = [
       { id: 'phonics', label: 'Phonics' },
-      { id: 'morphology', label: 'Affixes' },
-      { id: 'vocabulary', label: 'Words' },
-      { id: 'math', label: 'Math' }
+      { id: 'morphology', label: isGrade3 ? 'Roots' : 'Prefixes' },
+      { id: 'vocabulary', label: 'Vocab' },
+      { id: 'math', label: isGrade3 ? 'Math ×÷' : 'Math' }
     ];
 
     const tabWidth = 105;
@@ -281,7 +265,7 @@ export class OrchardView extends Phaser.GameObjects.Container {
   private renderLevelCards(scene: Phaser.Scene): void {
     this.levelCardsContainer.removeAll(true);
 
-    const levels = TOPIC_LEVEL_DATA[this.currentTopic] ?? [];
+    const levels = getTopicLevels(this.currentTopic);
     const cardWidth = 430;
     const cardHeight = 72; // Generous touch target >= 48px
     const cardSpacing = 80;
@@ -289,7 +273,11 @@ export class OrchardView extends Phaser.GameObjects.Container {
 
     levels.forEach((lvl, index) => {
       const cardY = index * cardSpacing + 36;
-      const levelKey = `${this.currentTopic}_${lvl.levelNumber}`;
+      const levelKey = StorageService.getLevelKey(
+        this.currentTopic,
+        lvl.levelNumber,
+        curriculumService.getGrade()
+      );
 
       const isUnlocked = this.progress
         ? Boolean(this.progress.unlockedLevels[levelKey])
@@ -342,7 +330,7 @@ export class OrchardView extends Phaser.GameObjects.Container {
       if (isUnlocked) {
         const starXOffsets = [cardWidth / 2 - 95, cardWidth / 2 - 60, cardWidth / 2 - 25];
         starXOffsets.forEach((sx, sIdx) => {
-          const frame = sIdx < stars ? 'star-full' : 'star-empty';
+          const frame = sIdx < stars ? 'crown-star-full' : 'crown-star-empty';
           const starImg = scene.add.image(sx, 0, this.atlasKey, frame);
           starImg.setDisplaySize(30, 30);
           card.add(starImg);

@@ -867,7 +867,7 @@ describe('Tier 5 Adversarial Coverage Hardening Suite', () => {
 
         expect(VocabularyItemSchema.safeParse({
           ...validItem,
-          relationship: 'homophone'
+          relationship: 'metaphor'
         }).success).toBe(false);
       });
 
@@ -887,7 +887,7 @@ describe('Tier 5 Adversarial Coverage Hardening Suite', () => {
 
         expect(MathItemSchema.safeParse({
           ...validItem,
-          operation: 'division'
+          operation: 'modulus'
         }).success).toBe(false);
 
         expect(MathItemSchema.safeParse({

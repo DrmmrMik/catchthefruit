@@ -1,0 +1,102 @@
+{
+  "topic": "math",
+  "title": "Grade 3 Math: Multiplication, Division & Rounding",
+  "description": "Master Grade 3 multiplication facts, division within 100, and rounding to the nearest 10 and 100.",
+  "levels": [
+    {
+      "id": "g3_math_1",
+      "topic": "math",
+      "levelNumber": 1,
+      "name": "Multiplication Foundations (2s–5s, 10s)",
+      "description": "Build fluency with 2s, 3s, 4s, 5s, and 10s multiplication facts.",
+      "fallSpeedDurationMs": 2600,
+      "itemsRequired": 10,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "single_rule",
+      "targetPatterns": ["multiplication"],
+      "prompt": "Catch the correct product!",
+      "spokenPrompt": "Multiply and catch the correct product!"
+    },
+    {
+      "id": "g3_math_2",
+      "topic": "math",
+      "levelNumber": 2,
+      "name": "Division Within 100",
+      "description": "Solve equal-groups division facts within 100.",
+      "fallSpeedDurationMs": 2350,
+      "itemsRequired": 10,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "single_rule",
+      "targetPatterns": ["division"],
+      "prompt": "Catch the correct quotient!",
+      "spokenPrompt": "Divide and catch the correct answer!"
+    },
+    {
+      "id": "g3_math_3",
+      "topic": "math",
+      "levelNumber": 3,
+      "name": "Multiplication & Division Mix",
+      "description": "Switch smoothly between × and ÷ fact families.",
+      "fallSpeedDurationMs": 2150,
+      "itemsRequired": 10,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "discrimination",
+      "targetPatterns": ["multiplication", "division"],
+      "prompt": "Check × or ÷ and catch the answer!",
+      "spokenPrompt": "Check whether to multiply or divide and catch the answer!"
+    },
+    {
+      "id": "g3_math_4",
+      "topic": "math",
+      "levelNumber": 4,
+      "name": "Rounding to Nearest 10 & 100",
+      "description": "Round 2- and 3-digit numbers to the nearest ten or hundred.",
+      "fallSpeedDurationMs": 1950,
+      "itemsRequired": 10,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "mixed_patterns",
+      "targetPatterns": ["rounding"],
+      "prompt": "Round the number and catch the match!",
+      "spokenPrompt": "Round the number and catch the right fruit!"
+    },
+    {
+      "id": "g3_math_5",
+      "topic": "math",
+      "levelNumber": 5,
+      "name": "Grade 3 Math Boss: Royal Mathematician",
+      "description": "Fast-paced challenge combining multiplication, division, and rounding!",
+      "fallSpeedDurationMs": 1700,
+      "itemsRequired": 12,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "boss_level",
+      "prompt": "Boss Level: Solve multiplication, division & rounding!",
+      "spokenPrompt": "Boss Level! Catch the right answer for every Grade 3 math challenge!"
+    }
+  ],
+  "items": [
+    { "id": "g3_m_3x4", "operation": "multiplication", "operand1": 3, "operand2": 4, "result": 12, "prompt": "3 × 4 = ?", "distractorResults": [10, 14], "explanation": "3 groups of 4 equals 12.", "fruitType": "apple" },
+    { "id": "g3_m_4x5", "operation": "multiplication", "operand1": 4, "operand2": 5, "result": 20, "prompt": "4 × 5 = ?", "distractorResults": [15, 25], "explanation": "4 groups of 5 equals 20.", "fruitType": "orange" },
+    { "id": "g3_m_6x4", "operation": "multiplication", "operand1": 6, "operand2": 4, "result": 24, "prompt": "6 × 4 = ?", "distractorResults": [20, 28], "explanation": "6 groups of 4 equals 24.", "fruitType": "grape" },
+    { "id": "g3_m_7x5", "operation": "multiplication", "operand1": 7, "operand2": 5, "result": 35, "prompt": "7 × 5 = ?", "distractorResults": [30, 40], "explanation": "7 groups of 5 equals 35.", "fruitType": "banana" },
+    { "id": "g3_m_6x7", "operation": "multiplication", "operand1": 6, "operand2": 7, "result": 42, "prompt": "6 × 7 = ?", "distractorResults": [36, 48], "explanation": "6 times 7 equals 42.", "fruitType": "watermelon" },
+    { "id": "g3_m_7x8", "operation": "multiplication", "operand1": 7, "operand2": 8, "result": 56, "prompt": "7 × 8 = ?", "distractorResults": [54, 64], "explanation": "7 times 8 equals 56 (5-6 = 7×8!).", "fruitType": "strawberry" },
+    { "id": "g3_m_8x9", "operation": "multiplication", "operand1": 8, "operand2": 9, "result": 72, "prompt": "8 × 9 = ?", "distractorResults": [64, 81], "explanation": "8 times 9 equals 72.", "fruitType": "blueberry" },
+    { "id": "g3_m_9x6", "operation": "multiplication", "operand1": 9, "operand2": 6, "result": 54, "prompt": "9 × 6 = ?", "distractorResults": [45, 63], "explanation": "9 times 6 equals 54.", "fruitType": "peach" },
+
+    { "id": "g3_d_24_4", "operation": "division", "operand1": 24, "operand2": 4, "result": 6, "prompt": "24 ÷ 4 = ?", "distractorResults": [5, 8], "explanation": "24 split into 4 equal groups is 6.", "fruitType": "cherry" },
+    { "id": "g3_d_35_5", "operation": "division", "operand1": 35, "operand2": 5, "result": 7, "prompt": "35 ÷ 5 = ?", "distractorResults": [6, 8], "explanation": "5 times 7 is 35, so 35 ÷ 5 = 7.", "fruitType": "plum" },
+    { "id": "g3_d_36_6", "operation": "division", "operand1": 36, "operand2": 6, "result": 6, "prompt": "36 ÷ 6 = ?", "distractorResults": [5, 7], "explanation": "6 times 6 is 36, so 36 ÷ 6 = 6.", "fruitType": "kiwi" },
+    { "id": "g3_d_48_6", "operation": "division", "operand1": 48, "operand2": 6, "result": 8, "prompt": "48 ÷ 6 = ?", "distractorResults": [7, 9], "explanation": "6 times 8 is 48, so 48 ÷ 6 = 8.", "fruitType": "lemon" },
+    { "id": "g3_d_56_7", "operation": "division", "operand1": 56, "operand2": 7, "result": 8, "prompt": "56 ÷ 7 = ?", "distractorResults": [6, 9], "explanation": "7 times 8 is 56, so 56 ÷ 7 = 8.", "fruitType": "apple" },
+    { "id": "g3_d_63_9", "operation": "division", "operand1": 63, "operand2": 9, "result": 7, "prompt": "63 ÷ 9 = ?", "distractorResults": [6, 8], "explanation": "9 times 7 is 63, so 63 ÷ 9 = 7.", "fruitType": "orange" },
+    { "id": "g3_d_72_8", "operation": "division", "operand1": 72, "operand2": 8, "result": 9, "prompt": "72 ÷ 8 = ?", "distractorResults": [8, 7], "explanation": "8 times 9 is 72, so 72 ÷ 8 = 9.", "fruitType": "grape" },
+    { "id": "g3_d_81_9", "operation": "division", "operand1": 81, "operand2": 9, "result": 9, "prompt": "81 ÷ 9 = ?", "distractorResults": [8, 10], "explanation": "9 times 9 is 81, so 81 ÷ 9 = 9.", "fruitType": "strawberry" },
+
+    { "id": "g3_r_47_10", "operation": "rounding", "operand1": 47, "operand2": 10, "result": 50, "prompt": "Round 47 to nearest 10", "distractorResults": [40, 60], "explanation": "7 is 5 or more, so 47 rounds up to 50.", "fruitType": "watermelon" },
+    { "id": "g3_r_63_10", "operation": "rounding", "operand1": 63, "operand2": 10, "result": 60, "prompt": "Round 63 to nearest 10", "distractorResults": [70, 50], "explanation": "3 is less than 5, so 63 rounds down to 60.", "fruitType": "blueberry" },
+    { "id": "g3_r_85_10", "operation": "rounding", "operand1": 85, "operand2": 10, "result": 90, "prompt": "Round 85 to nearest 10", "distractorResults": [80, 100], "explanation": "5 or more raises the score: 85 rounds up to 90.", "fruitType": "peach" },
+    { "id": "g3_r_268_100", "operation": "rounding", "operand1": 268, "operand2": 100, "result": 300, "prompt": "Round 268 to nearest 100", "distractorResults": [200, 270], "explanation": "68 is 50 or more, so 268 rounds up to 300.", "fruitType": "cherry" },
+    { "id": "g3_r_429_100", "operation": "rounding", "operand1": 429, "operand2": 100, "result": 400, "prompt": "Round 429 to nearest 100", "distractorResults": [500, 430], "explanation": "29 is less than 50, so 429 rounds down to 400.", "fruitType": "plum" },
+    { "id": "g3_r_752_100", "operation": "rounding", "operand1": 752, "operand2": 100, "result": 800, "prompt": "Round 752 to nearest 100", "distractorResults": [700, 750], "explanation": "52 is 50 or more, so 752 rounds up to 800.", "fruitType": "kiwi" }
+  ]
+}

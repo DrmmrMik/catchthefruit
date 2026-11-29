@@ -945,12 +945,12 @@ describe('Tier 5 Adversarial Coverage Hardening: UI & Scene Subsystems', () => {
       // Re-render and verify slot coordinates
       (castle as any).renderSlots();
       const outsideContainers = (castle as any).slotContainers as MockContainer[];
-      const rightSlotContainer = outsideContainers.find(c => c.x === 445 && c.y === 680);
+      const rightSlotContainer = outsideContainers.find(c => c.x === 390 && c.y === 575);
       expect(rightSlotContainer).toBeDefined();
 
       (castle as any).switchView('inside');
       const insideContainers = (castle as any).slotContainers as MockContainer[];
-      const wallSlotContainer = insideContainers.find(c => c.x === 80 && c.y === 310);
+      const wallSlotContainer = insideContainers.find(c => c.x === 90 && c.y === 310);
       expect(wallSlotContainer).toBeDefined();
     });
 

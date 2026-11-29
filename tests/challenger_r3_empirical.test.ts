@@ -250,10 +250,10 @@ describe('Adversarial Empirical Challenge Suite (Challenger R3-1)', () => {
       const menuScenePath = path.join(rootDir, 'src/scenes/MenuScene.ts');
       const content = fs.readFileSync(menuScenePath, 'utf-8');
 
-      // 1. Orchard button
-      expect(content).toContain('orchardBtn.setSize(48, 48)');
+      // 1. Comfort Settings button (replaced duplicate top-left Orchard button)
+      expect(content).toContain('settingsBtn.setSize(48, 48)');
       // 2. Castle button
-      expect(content).toContain('castleBtn.setSize(72, 48)');
+      expect(content).toContain('castleBtn.setSize(80, 48)');
       // 3. Sound toggle button
       expect(content).toContain('this.soundButton.setDisplaySize(48, 48)');
       // 4. Topic tabs container

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { TopicType, CurriculumItem, OptionItem } from '../schema/curriculum.schema';
-import { curriculumService } from '../services/curriculum.service';
-import { storageService, isMasteryAchieved, calculateStars } from '../services/storage.service';
+import { GradeLevel, TopicType, CurriculumItem, OptionItem } from '../schema/curriculum.schema';
+import { curriculumService, CurriculumService } from '../services/curriculum.service';
+import { storageService, StorageService, isMasteryAchieved, calculateStars, isReducedMotionActive } from '../services/storage.service';
 import { audioService } from '../services/audio.service';
 import { HUD } from '../ui/HUD';
 import { TeachingCard } from '../ui/TeachingCard';
@@ -10,6 +10,8 @@ import { LevelIntroModal } from '../ui/LevelIntroModal';
 export interface GameSceneData {
   topic: TopicType;
   levelNumber: number;
+  grade?: GradeLevel;
+  skipIntro?: boolean;
 }
 
 interface ActiveFruit {
@@ -26,6 +28,8 @@ interface ActiveFruit {
 export class GameScene extends Phaser.Scene {
   private topic: TopicType = 'phonics';
   private levelNumber: number = 1;
+  private grade: GradeLevel = 'grade2';
+  private skipIntro: boolean = false;
 
   private hud!: HUD;
   private basket!: Phaser.GameObjects.Image;
@@ -40,8 +44,11 @@ export class GameScene extends Phaser.Scene {
   private correctAttempts: number = 0;
   private isPaused: boolean = false;
   private isRemediating: boolean = false;
+  private reducedMotion: boolean = false;
   private fallDurationMs: number = 2800;
   private roundCoinsEarned: number = 0;
+  private lastCorrectLane: number = -1;
+  private sameLaneStreak: number = 0;
 
   private waveSpawnTimer?: Phaser.Time.TimerEvent;
   private pauseOverlay?: Phaser.GameObjects.Container;
@@ -56,6 +63,9 @@ export class GameScene extends Phaser.Scene {
   init(data: GameSceneData): void {
     this.topic = data.topic || 'phonics';
     this.levelNumber = data.levelNumber || 1;
+    this.grade = data.grade ?? curriculumService.getGrade();
+    curriculumService.setGrade(this.grade);
+    this.skipIntro = Boolean(data.skipIntro);
     this.score = 0;
     this.combo = 0;
     this.totalAttempts = 0;
@@ -64,8 +74,11 @@ export class GameScene extends Phaser.Scene {
     this.activeFruits = [];
     this.isPaused = false;
     this.isRemediating = false;
+    this.reducedMotion = isReducedMotionActive(false);
     this.fallDurationMs = 2800;
     this.roundCoinsEarned = 0;
+    this.lastCorrectLane = -1;
+    this.sameLaneStreak = 0;
 
     if (this.waveSpawnTimer) {
       this.waveSpawnTimer.remove();
@@ -95,16 +108,13 @@ export class GameScene extends Phaser.Scene {
       grass.fillRect(0, height - 90, width, 8);
     }
 
-    // Cozy atmospheric drifting cherry blossom petals and glowing fireflies
-    this.createCozyAtmosphere(width, height);
-
     // Fixed-timestep Arcade Physics
     this.physics.world.fixedStep = true;
 
     // Load curriculum question set for this level (12 items)
     this.questions = curriculumService.generateQuestionSet(this.topic, this.levelNumber, 12);
     const levelConfig = curriculumService.getLevel(this.topic, this.levelNumber);
-    // Grade 2 scaffolded fall duration: 2800ms down to 1800ms
+    // Scaffolded fall duration
     this.fallDurationMs = levelConfig?.fallSpeedDurationMs ?? 2800;
 
     const initialQuestion = this.questions[0];
@@ -119,17 +129,36 @@ export class GameScene extends Phaser.Scene {
       onPause: () => this.togglePause()
     });
 
-    // Synchronize initial star rating from storage
+    // Synchronize initial star rating, reduced motion preference, and spaced repetition from storage
     storageService.getProgress().then((progress) => {
-      const levelStars = progress.stars[`${this.topic}_${this.levelNumber}`] ?? 0;
+      const levelKey = StorageService.getLevelKey(this.topic, this.levelNumber, this.grade);
+      const levelStars = progress.stars[levelKey] ?? 0;
       this.hud.updateStars(levelStars);
+      this.reducedMotion = isReducedMotionActive(progress.settings?.reducedMotion);
+      if (!this.reducedMotion) {
+        this.createCozyAtmosphere(width, height);
+      }
+      // If wave 1 hasn't spawned yet and error history exists, apply spaced repetition weighting
+      if (
+        this.currentQuestionIndex === 0 &&
+        progress.errorStats &&
+        (Object.keys(progress.errorStats.wordErrors).length > 0 ||
+          Object.keys(progress.errorStats.patternErrors).length > 0)
+      ) {
+        this.questions = curriculumService.generateQuestionSet(
+          this.topic,
+          this.levelNumber,
+          12,
+          progress.errorStats
+        );
+      }
     });
 
     // Princess Penelope Character Sprite standing on the orchard path (behind basket)
     this.princess = this.add.sprite(width / 2, height - 72, 'atlas', 'princess-idle-1');
     this.princess.setDisplaySize(80, 108);
     this.princess.setDepth(50);
-    if (this.anims.exists('princess-idle')) {
+    if (!this.reducedMotion && this.anims.exists('princess-idle')) {
       this.princess.play('princess-idle');
     }
 
@@ -165,10 +194,17 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    // Desktop keyboard arrow & A/D controls
+    // Desktop keyboard arrow & A/D controls + ESC to pause
     this.cursors = this.input.keyboard?.createCursorKeys();
     this.keyA = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.A);
     this.keyD = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.D);
+    if (typeof this.input?.keyboard?.on === 'function') {
+      this.input.keyboard.on('keydown-ESC', () => {
+        if (!this.isRemediating) {
+          this.togglePause();
+        }
+      });
+    }
 
     // Extract unique target anchor words to show as helpful examples
     const sampleWords = this.questions
@@ -176,20 +212,27 @@ export class GameScene extends Phaser.Scene {
       .filter((w, idx, arr) => arr.indexOf(w) === idx)
       .slice(0, 3);
 
-    // Present pre-level instructions screen before starting gameplay
-    new LevelIntroModal(this, {
-      topic: this.topic,
-      levelNumber: this.levelNumber,
-      title: levelConfig?.name ?? `Level ${this.levelNumber}`,
-      prompt: levelConfig?.prompt ?? initialQuestion?.prompt ?? 'Catch the Target Fruit!',
-      description: levelConfig?.description,
-      targetPatterns: levelConfig?.targetPatterns,
-      sampleWords,
-      onStart: () => {
-        // Start spawning question items once user clicks past intro instructions
+    if (this.skipIntro) {
+      // Frictionless retry: skip pre-level modal on immediate "PLAY AGAIN"
+      this.waveSpawnTimer = this.time.delayedCall(300, () => {
         this.spawnNextQuestionWave();
-      }
-    });
+      });
+    } else {
+      // Present pre-level instructions screen before starting gameplay
+      new LevelIntroModal(this, {
+        topic: this.topic,
+        levelNumber: this.levelNumber,
+        title: levelConfig?.name ?? `Level ${this.levelNumber}`,
+        prompt: levelConfig?.prompt ?? initialQuestion?.prompt ?? 'Catch the Target Fruit!',
+        description: levelConfig?.description,
+        targetPatterns: levelConfig?.targetPatterns,
+        sampleWords,
+        onStart: () => {
+          // Start spawning question items once user clicks past intro instructions
+          this.spawnNextQuestionWave();
+        }
+      });
+    }
   }
 
   private togglePause(): void {
@@ -204,13 +247,19 @@ export class GameScene extends Phaser.Scene {
 
       const pauseCard = this.add.graphics();
       pauseCard.fillStyle(0xffffff, 1);
-      pauseCard.fillRoundedRect(-140, -100, 280, 200, 20);
+      pauseCard.fillRoundedRect(-150, -116, 300, 232, 20);
 
-      const pausedTitle = this.add.text(0, -50, 'GAME PAUSED', {
+      const pausedTitle = this.add.text(0, -76, 'GAME PAUSED', {
         fontFamily: 'Lexend, sans-serif',
         fontSize: '20px',
         color: '#0f172a',
         fontStyle: 'bold'
+      }).setOrigin(0.5);
+
+      const helpTip = this.add.text(0, -44, 'Tap fruit or move basket (← → / A D)', {
+        fontFamily: 'Lexend, sans-serif',
+        fontSize: '13px',
+        color: '#334155'
       }).setOrigin(0.5);
 
       const resumeBtn = this.add.container(0, 10);
@@ -234,14 +283,14 @@ export class GameScene extends Phaser.Scene {
         this.togglePause();
       });
 
-      const quitBtn = this.add.container(0, 68);
+      const quitBtn = this.add.container(0, 70);
       const quitBg = this.add.graphics();
       quitBg.fillStyle(0xe2e8f0, 1);
       quitBg.fillRoundedRect(-90, -24, 180, 48, 10);
       const quitText = this.add.text(0, 0, 'MAIN MENU', {
         fontFamily: 'Lexend, sans-serif',
-        fontSize: '13px',
-        color: '#475569',
+        fontSize: '14px',
+        color: '#334155',
         fontStyle: 'bold'
       }).setOrigin(0.5);
       quitBtn.add([quitBg, quitText]);
@@ -255,7 +304,7 @@ export class GameScene extends Phaser.Scene {
         this.scene.start('MenuScene', { topic: this.topic });
       });
 
-      this.pauseOverlay.add([bg, pauseCard, pausedTitle, resumeBtn, quitBtn]);
+      this.pauseOverlay.add([bg, pauseCard, pausedTitle, helpTip, resumeBtn, quitBtn]);
     } else {
       if (this.pauseOverlay) {
         this.pauseOverlay.destroy();
@@ -276,13 +325,36 @@ export class GameScene extends Phaser.Scene {
     const question = this.questions[this.currentQuestionIndex]!;
     this.hud.updatePrompt(question.prompt, `Item ${this.currentQuestionIndex + 1} of ${this.questions.length}`);
 
-    // Determine options to spawn (Target + 1 or 2 Distractors)
-    const optionsToSpawn = [...question.options].sort(() => 0.5 - Math.random());
+    // Zero Reading Barrier: auto-speak wave prompt when TTS is enabled
+    if (audioService.isTtsEnabled() && !audioService.isMuted() && question.spokenPrompt) {
+      audioService.speakPrompt(question.spokenPrompt).catch(() => {});
+    }
+
+    // Unbiased Fisher-Yates shuffle with anti-streak lane guard (never same lane >2 waves in a row)
+    const optionsToSpawn = CurriculumService.fisherYatesShuffle(question.options);
     const width = this.cameras.main.width;
     const laneCount = Math.min(optionsToSpawn.length, 3);
+    const waveOptions = optionsToSpawn.slice(0, laneCount);
+
+    let correctLane = waveOptions.findIndex(o => o.isCorrect);
+    if (correctLane !== -1 && laneCount > 1 && correctLane === this.lastCorrectLane && this.sameLaneStreak >= 2) {
+      const altLane = (correctLane + 1) % laneCount;
+      const tmp = waveOptions[correctLane]!;
+      waveOptions[correctLane] = waveOptions[altLane]!;
+      waveOptions[altLane] = tmp;
+      correctLane = altLane;
+    }
+
+    if (correctLane === this.lastCorrectLane) {
+      this.sameLaneStreak++;
+    } else {
+      this.lastCorrectLane = correctLane;
+      this.sameLaneStreak = 1;
+    }
+
     const laneWidth = (width - 80) / laneCount;
 
-    optionsToSpawn.slice(0, laneCount).forEach((option, idx) => {
+    waveOptions.forEach((option, idx) => {
       const spawnX = 50 + idx * laneWidth + laneWidth / 2 + (Math.random() * 20 - 10);
       const spawnY = 120 + Math.random() * 20;
 
@@ -473,8 +545,8 @@ export class GameScene extends Phaser.Scene {
     const points = 100 * Math.min(this.combo, 5);
     this.score += points;
 
-    // Award Princess Coins for correct answer (+10 base + combo bonus)
-    const coinGain = 10 + Math.min(this.combo * 2, 20);
+    // Rebalanced Princess Coins for correct answer (+5 base + up to +5 combo bonus)
+    const coinGain = 5 + Math.min(this.combo, 5);
     this.roundCoinsEarned += coinGain;
     await storageService.addCoins(coinGain);
     this.showCoinFloatingText(fruit.container.x, fruit.container.y, `+${coinGain} 🪙`);
@@ -482,23 +554,37 @@ export class GameScene extends Phaser.Scene {
     // Record correct catch & reset consecutive mistakes
     await storageService.recordCorrect(this.topic, fruit.question.subTopic, fruit.option.text);
 
-    // Sparkle Particle Burst
-    this.createSparkleBurst(fruit.container.x, fruit.container.y);
+    // Sparkle Particle Burst + tactile basket squash-and-stretch (respecting reducedMotion)
+    if (!this.reducedMotion) {
+      this.createSparkleBurst(fruit.container.x, fruit.container.y);
+      if (this.basket && this.basket.active) {
+        this.tweens.add({
+          targets: this.basket,
+          scaleX: 1.12,
+          scaleY: 0.9,
+          duration: 90,
+          yoyo: true,
+          ease: 'Quad.easeOut'
+        });
+      }
+    }
 
-    // Update HUD
+    // Update HUD (stabilize live stars once >= 3 attempts to avoid jarring 3->0 flicker)
     this.hud.updateScore(this.score);
     this.hud.updateCombo(this.combo);
-    const correctAccuracy = this.totalAttempts > 0 ? (this.correctAttempts / this.totalAttempts) * 100 : 100;
-    this.hud.updateStars(calculateStars(correctAccuracy));
+    if (this.totalAttempts >= 3) {
+      const correctAccuracy = (this.correctAttempts / this.totalAttempts) * 100;
+      this.hud.updateStars(calculateStars(correctAccuracy));
+    }
 
     // Explanatory Positive Feedback Flash Banner / Visual Morphological Segmentation
     const rawItem = curriculumService.getItemById(fruit.question.id);
     if (this.topic === 'morphology' && rawItem && 'visualSegmentation' in rawItem) {
-      this.showFeedbackToast(`✨ ${rawItem.visualSegmentation}`, '#10b981');
+      this.showFeedbackToast(`✨ ${rawItem.visualSegmentation}`, '#047857');
     } else {
       const explanation = fruit.option.explanation || fruit.question.explanation;
       if (explanation) {
-        this.showFeedbackToast(explanation, '#10b981');
+        this.showFeedbackToast(explanation, '#047857');
       }
     }
 
@@ -507,49 +593,50 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async handleIncorrectCatch(fruit: ActiveFruit): Promise<void> {
+    // Non-punishing cozy feedback (One Thing To Remove: no score subtraction, no camera shake, no harsh red X)
     this.combo = 0;
     this.hud.updateCombo(0);
 
-    // Soft miss audio
+    // Soft descending tone
     audioService.playMiss();
 
-    // Princess Penelope thoughtful reaction
+    // Princess Penelope thoughtful, encouraging reaction
     if (this.princess && this.princess.active) {
       this.princess.setFrame('princess-think');
       this.time.delayedCall(700, () => {
-        if (this.princess && this.princess.active && this.anims.exists('princess-idle')) {
+        if (this.princess && this.princess.active && !this.reducedMotion && this.anims.exists('princess-idle')) {
           this.princess.play('princess-idle');
         }
       });
     }
 
-    // Deduct points (clamped to 0)
-    this.score = Math.max(0, this.score - 25);
-    this.hud.updateScore(this.score);
-    const incorrectAccuracy = this.totalAttempts > 0 ? (this.correctAttempts / this.totalAttempts) * 100 : 100;
-    this.hud.updateStars(calculateStars(incorrectAccuracy));
+    // Stabilized live stars update (score is never deducted!)
+    if (this.totalAttempts >= 3) {
+      const incorrectAccuracy = (this.correctAttempts / this.totalAttempts) * 100;
+      this.hud.updateStars(calculateStars(incorrectAccuracy));
+    }
 
-    // Shake camera gently
-    this.cameras.main.shake(200, 0.008);
+    // Gentle fruit wobble (respecting reducedMotion)
+    if (!this.reducedMotion && fruit.container && fruit.container.active) {
+      this.tweens.add({
+        targets: fruit.container,
+        x: fruit.container.x + 8,
+        duration: 60,
+        yoyo: true,
+        repeat: 2,
+        ease: 'Sine.easeInOut'
+      });
+    }
 
-    // Red X Mark Animation
-    const xMark = this.add.image(fruit.container.x, fruit.container.y, 'atlas', 'x-mark');
-    xMark.setDisplaySize(54, 54);
-    this.tweens.add({
-      targets: xMark,
-      scale: 1.4,
-      alpha: 0,
-      duration: 500,
-      onComplete: () => xMark.destroy()
-    });
-
-    // Record error in storage
+    // Record error in storage for spaced repetition & 3-mistake remediation
     const patternKey = fruit.question.subTopic || this.topic;
     const mistakeResult = await storageService.recordMistake(this.topic, patternKey, fruit.option.text);
 
-    // Corrective feedback message
-    const whyWrong = `"${fruit.option.text}" is not the target pattern!`;
-    this.showFeedbackToast(whyWrong, '#ef4444');
+    // Warm Amber Learning Hint explaining why instead of punitive red error banner
+    const hintMsg = fruit.option.explanation
+      ? `💡 ${fruit.option.explanation}`
+      : `💡 Almost! Listen for the ${fruit.question.subTopic} pattern!`;
+    this.showFeedbackToast(hintMsg, '#b45309');
 
     // Check for 3 consecutive mistakes -> Trigger Teaching Card Remediation
     if (mistakeResult.shouldTriggerRemediation) {
@@ -559,11 +646,18 @@ export class GameScene extends Phaser.Scene {
 
   private handleMissedFruit(fruit: ActiveFruit): void {
     if (fruit.option.isCorrect) {
+      // Count missed target fruit honestly toward round attempts so stars & mastery stay aligned
+      this.totalAttempts++;
       this.combo = 0;
       this.hud.updateCombo(0);
 
+      if (this.totalAttempts >= 3) {
+        const accuracy = (this.correctAttempts / this.totalAttempts) * 100;
+        this.hud.updateStars(calculateStars(accuracy));
+      }
+
       const reminder = `Missed: "${fruit.option.text}" (${fruit.question.subTopic})`;
-      this.showFeedbackToast(reminder, '#f59e0b');
+      this.showFeedbackToast(reminder, '#b45309');
     }
   }
 
@@ -768,17 +862,21 @@ export class GameScene extends Phaser.Scene {
       this.levelNumber,
       accuracy,
       this.score,
-      Math.max(1, this.totalAttempts)
+      Math.max(1, this.totalAttempts),
+      this.grade
     );
 
     const stars = result.stars;
     const isMastered = isMasteryAchieved(accuracy, this.totalAttempts) || result.unlockedNextLevel;
 
-    // Bonus coins for round completion, mastery, and 3-stars
-    let bonusCoins = 50;
-    if (isMastered) bonusCoins += 100;
-    if (stars === 3) bonusCoins += 50;
-    await storageService.addCoins(bonusCoins);
+    // Rebalanced bonus coins gated on actual participation (closes AFK zero-effort coin farming)
+    let bonusCoins = 0;
+    if (this.correctAttempts > 0) {
+      bonusCoins = 25;
+      if (isMastered) bonusCoins += 50;
+      if (stars === 3) bonusCoins += 25;
+      await storageService.addCoins(bonusCoins);
+    }
 
     const totalRoundCoins = this.roundCoinsEarned + bonusCoins;
 
@@ -791,6 +889,7 @@ export class GameScene extends Phaser.Scene {
       accuracy: Math.round(accuracy),
       stars,
       isMastered,
+      orchardGrew: result.orchardGrew,
       coinsEarned: totalRoundCoins
     });
   }

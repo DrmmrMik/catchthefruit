@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { audioService } from '../services/audio.service';
+import { isReducedMotionActive } from '../services/storage.service';
 
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -95,13 +96,15 @@ export class PreloadScene extends Phaser.Scene {
       fontStyle: 'bold'
     }).setOrigin(0.5);
 
-    this.tweens.add({
-      targets: tapPrompt,
-      scale: 1.1,
-      duration: 600,
-      yoyo: true,
-      repeat: -1
-    });
+    if (!isReducedMotionActive(false)) {
+      this.tweens.add({
+        targets: tapPrompt,
+        scale: 1.1,
+        duration: 600,
+        yoyo: true,
+        repeat: -1
+      });
+    }
 
     let hasStarted = false;
     const startGame = () => {

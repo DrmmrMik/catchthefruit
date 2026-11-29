@@ -682,7 +682,10 @@ describe('UI Adversarial & Remediation Verification Suite (Challenger M3-2)', ()
           sfxVolume: 0.8,
           musicVolume: 0.5,
           ttsEnabled: true,
-          highContrast: false
+          highContrast: false,
+          reducedMotion: false,
+          muted: false,
+          gradeLevel: 'grade2'
         },
         coins: 0,
         inventory: [],
@@ -721,7 +724,10 @@ describe('UI Adversarial & Remediation Verification Suite (Challenger M3-2)', ()
           sfxVolume: 0.8,
           musicVolume: 0.5,
           ttsEnabled: true,
-          highContrast: false
+          highContrast: false,
+          reducedMotion: false,
+          muted: false,
+          gradeLevel: 'grade2'
         },
         coins: 500,
         inventory: ['crystal_fountain'],

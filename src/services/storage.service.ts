@@ -57,6 +57,18 @@ export function isMasteryAchieved(accuracy: number, attemptsCount: number): bool
   return attemptsCount >= 10 && norm > 0.85;
 }
 
+export function isReducedMotionActive(settingReducedMotion?: boolean): boolean {
+  if (settingReducedMotion) return true;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    try {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export class StorageService {
   private inMemoryCache: UserProgress;
 
@@ -124,6 +136,15 @@ export class StorageService {
   }
 
   /**
+   * Builds a backwards-compatible level key:
+   * - Grade 2: `${topic}_${levelNumber}` (unchanged)
+   * - Grade 3: `grade3_${topic}_${levelNumber}`
+   */
+  public static getLevelKey(topic: string, levelNumber: number, grade: 'grade2' | 'grade3' = 'grade2'): string {
+    return grade === 'grade3' ? `grade3_${topic}_${levelNumber}` : `${topic}_${levelNumber}`;
+  }
+
+  /**
    * Records a level completion, evaluates stars and mastery unlock
    */
   public async saveLevelResult(
@@ -131,16 +152,18 @@ export class StorageService {
     levelNumber: number,
     accuracy: number,
     score: number,
-    attemptsCount: number = 10
-  ): Promise<{ stars: StarRating; unlockedNextLevel: boolean; progress: UserProgress }> {
+    attemptsCount: number = 10,
+    grade: 'grade2' | 'grade3' = 'grade2'
+  ): Promise<{ stars: StarRating; unlockedNextLevel: boolean; orchardGrew: boolean; progress: UserProgress }> {
     const progress = await this.getProgress();
-    const levelKey = `${topic}_${levelNumber}`;
+    const levelKey = StorageService.getLevelKey(topic, levelNumber, grade);
     const stars = calculateStars(accuracy);
     const mastery = isMasteryAchieved(accuracy, attemptsCount);
 
+    const prevStars = progress.stars[levelKey] ?? 0;
+
     // Update stars (keep highest)
-    const currentStars = progress.stars[levelKey] ?? 0;
-    if (stars > currentStars) {
+    if (stars > prevStars) {
       progress.stars[levelKey] = stars;
     }
 
@@ -150,27 +173,49 @@ export class StorageService {
       progress.highScores[levelKey] = score;
     }
 
+    // Record last played for <2s returning-player goal immediacy
+    progress.lastPlayedTopic = topic;
+    if (levelNumber > 0) {
+      progress.lastPlayedLevel = levelNumber;
+    }
+
     // Unlock next level if mastery threshold met (>85% on 10+ attempts)
+    // Guard levelNumber < 5 so Boss Level 5 never writes a phantom level_6 key
     let unlockedNextLevel = false;
+    let orchardGrew = false;
     if (mastery) {
-      const nextLevelKey = `${topic}_${levelNumber + 1}`;
-      if (!progress.unlockedLevels[nextLevelKey]) {
-        progress.unlockedLevels[nextLevelKey] = true;
-        unlockedNextLevel = true;
+      const prevGrowth = progress.orchardGrowthStage;
+      if (levelNumber < 5) {
+        const nextLevelKey = StorageService.getLevelKey(topic, levelNumber + 1, grade);
+        if (!progress.unlockedLevels[nextLevelKey]) {
+          progress.unlockedLevels[nextLevelKey] = true;
+          unlockedNextLevel = true;
+          progress.orchardGrowthStage = Math.min(progress.orchardGrowthStage + 1, 10);
+        }
+      } else if (prevStars === 0) {
+        // First-time Boss Level 5 mastery still grows the Orchard tree
         progress.orchardGrowthStage = Math.min(progress.orchardGrowthStage + 1, 10);
       }
+      orchardGrew = progress.orchardGrowthStage > prevGrowth;
     }
 
     await this.saveProgress(progress);
-    return { stars, unlockedNextLevel, progress };
+    return { stars, unlockedNextLevel, orchardGrew, progress };
   }
 
   /**
    * Checks if a level is unlocked
    */
-  public async isLevelUnlocked(topic: string, levelNumber: number): Promise<boolean> {
+  public async isLevelUnlocked(
+    topic: string,
+    levelNumber: number,
+    grade: 'grade2' | 'grade3' = 'grade2'
+  ): Promise<boolean> {
     const progress = await this.getProgress();
-    const levelKey = `${topic}_${levelNumber}`;
+    const levelKey = StorageService.getLevelKey(topic, levelNumber, grade);
+    if (levelNumber === 1 && progress.unlockedLevels[levelKey] === undefined) {
+      return true; // Level 1 is always unlocked for every topic & grade (backwards-compatible with legacy saves)
+    }
     return Boolean(progress.unlockedLevels[levelKey]);
   }
 

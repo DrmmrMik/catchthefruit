@@ -250,6 +250,12 @@ export class TeachingCard extends Phaser.GameObjects.Container {
     });
 
     this.add(this.resumeButtonContainer);
+
+    // Keyboard accessibility: ENTER or SPACE resumes gameplay
+    if (typeof scene.input?.keyboard?.once === 'function') {
+      scene.input.keyboard.once('keydown-ENTER', () => this.dismiss());
+      scene.input.keyboard.once('keydown-SPACE', () => this.dismiss());
+    }
   }
 
   /**

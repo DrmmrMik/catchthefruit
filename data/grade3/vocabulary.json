@@ -1,0 +1,101 @@
+{
+  "topic": "vocabulary",
+  "title": "Grade 3 Vocabulary: Synonyms, Antonyms, Homophones & Context",
+  "description": "Expand Grade 3 academic vocabulary with tier-2 synonyms, antonyms, homophones, and context clues.",
+  "levels": [
+    {
+      "id": "g3_vocab_1",
+      "topic": "vocabulary",
+      "levelNumber": 1,
+      "name": "Academic Synonyms",
+      "description": "Match Grade 3 tier-2 words that share similar meanings.",
+      "fallSpeedDurationMs": 2600,
+      "itemsRequired": 10,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "single_rule",
+      "targetPatterns": ["synonym"],
+      "prompt": "Catch the synonym (SAME meaning)!",
+      "spokenPrompt": "Catch the word with the same meaning!"
+    },
+    {
+      "id": "g3_vocab_2",
+      "topic": "vocabulary",
+      "levelNumber": 2,
+      "name": "Academic Antonyms",
+      "description": "Match Grade 3 words that have opposite meanings.",
+      "fallSpeedDurationMs": 2350,
+      "itemsRequired": 10,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "single_rule",
+      "targetPatterns": ["antonym"],
+      "prompt": "Catch the antonym (OPPOSITE meaning)!",
+      "spokenPrompt": "Catch the word with the opposite meaning!"
+    },
+    {
+      "id": "g3_vocab_3",
+      "topic": "vocabulary",
+      "levelNumber": 3,
+      "name": "Tricky Homophones",
+      "description": "Choose the right spelling for words that sound alike (flour/flower, knight/night).",
+      "fallSpeedDurationMs": 2150,
+      "itemsRequired": 10,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "discrimination",
+      "targetPatterns": ["homophone"],
+      "prompt": "Catch the right homophone for the clue!",
+      "spokenPrompt": "Listen to the clue and catch the right homophone spelling!"
+    },
+    {
+      "id": "g3_vocab_4",
+      "topic": "vocabulary",
+      "levelNumber": 4,
+      "name": "Sentence Context Clues",
+      "description": "Use clues inside the sentence to infer Grade 3 word meanings.",
+      "fallSpeedDurationMs": 1950,
+      "itemsRequired": 10,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "mixed_patterns",
+      "targetPatterns": ["context_clue"],
+      "prompt": "Use the context clue to catch the matching meaning!",
+      "spokenPrompt": "Use the sentence clue to catch the word's meaning!"
+    },
+    {
+      "id": "g3_vocab_5",
+      "topic": "vocabulary",
+      "levelNumber": 5,
+      "name": "Grade 3 Vocabulary Boss: Lexicon Champion",
+      "description": "Fast-paced mix of synonyms, antonyms, homophones, and context clues!",
+      "fallSpeedDurationMs": 1700,
+      "itemsRequired": 12,
+      "masteryAccuracyThreshold": 0.85,
+      "scaffoldStage": "boss_level",
+      "prompt": "Boss Level: Master all Grade 3 vocabulary challenges!",
+      "spokenPrompt": "Boss Level! Catch all Grade 3 vocabulary matches!"
+    }
+  ],
+  "items": [
+    { "id": "g3_vo_enormous", "relationship": "synonym", "targetWord": "enormous", "matchWord": "gigantic", "sentenceContext": "An enormous oak towered over the orchard.", "distractorWords": ["tiny", "narrow"], "explanation": "Enormous and gigantic both mean very large.", "fruitType": "watermelon" },
+    { "id": "g3_vo_courageous", "relationship": "synonym", "targetWord": "courageous", "matchWord": "brave", "sentenceContext": "The courageous princess climbed the tower.", "distractorWords": ["fearful", "sleepy"], "explanation": "Courageous means brave.", "fruitType": "apple" },
+    { "id": "g3_vo_peculiar", "relationship": "synonym", "targetWord": "peculiar", "matchWord": "unusual", "sentenceContext": "We spotted a peculiar glowing berry.", "distractorWords": ["ordinary", "plain"], "explanation": "Peculiar means unusual or strange.", "fruitType": "grape" },
+    { "id": "g3_vo_ancient", "relationship": "synonym", "targetWord": "ancient", "matchWord": "very old", "sentenceContext": "The ancient castle stood for centuries.", "distractorWords": ["modern", "brand new"], "explanation": "Ancient means very old.", "fruitType": "orange" },
+    { "id": "g3_vo_swift", "relationship": "synonym", "targetWord": "swift", "matchWord": "rapid", "sentenceContext": "A swift breeze shook the apple branches.", "distractorWords": ["sluggish", "still"], "explanation": "Swift and rapid both mean fast.", "fruitType": "strawberry" },
+
+    { "id": "g3_vo_abundant", "relationship": "antonym", "targetWord": "abundant", "matchWord": "scarce", "sentenceContext": "Apples were abundant in autumn, not scarce.", "distractorWords": ["plentiful", "extra"], "explanation": "Scarce (rare) is the opposite of abundant (plentiful).", "fruitType": "peach" },
+    { "id": "g3_vo_timid", "relationship": "antonym", "targetWord": "timid", "matchWord": "bold", "sentenceContext": "The timid fox grew bold near the garden.", "distractorWords": ["shy", "quiet"], "explanation": "Bold is the opposite of timid (shy).", "fruitType": "cherry" },
+    { "id": "g3_vo_fragile", "relationship": "antonym", "targetWord": "fragile", "matchWord": "sturdy", "sentenceContext": "Pack the fragile teapot in a sturdy box.", "distractorWords": ["delicate", "breakable"], "explanation": "Sturdy (strong) is the opposite of fragile.", "fruitType": "blueberry" },
+    { "id": "g3_vo_artificial", "relationship": "antonym", "targetWord": "artificial", "matchWord": "natural", "sentenceContext": "Real roses are natural, not artificial.", "distractorWords": ["plastic", "fake"], "explanation": "Natural is the opposite of artificial (man-made).", "fruitType": "plum" },
+    { "id": "g3_vo_permanent", "relationship": "antonym", "targetWord": "permanent", "matchWord": "temporary", "sentenceContext": "Chalk drawings are temporary, not permanent.", "distractorWords": ["lasting", "forever"], "explanation": "Temporary (short-term) is the opposite of permanent.", "fruitType": "kiwi" },
+
+    { "id": "g3_vo_flower", "relationship": "homophone", "targetWord": "blooming plant", "matchWord": "flower", "sentenceContext": "A pink flower bloomed by the castle gate.", "distractorWords": ["flour", "floor"], "explanation": "Flower is a blooming plant; flour is for baking.", "fruitType": "strawberry" },
+    { "id": "g3_vo_flour", "relationship": "homophone", "targetWord": "baking powder", "matchWord": "flour", "sentenceContext": "Measure two cups of flour for apple pie.", "distractorWords": ["flower", "flare"], "explanation": "Flour is ground grain used in baking.", "fruitType": "lemon" },
+    { "id": "g3_vo_knight", "relationship": "homophone", "targetWord": "armored hero", "matchWord": "knight", "sentenceContext": "The knight polished his shiny shield.", "distractorWords": ["night", "knot"], "explanation": "Knight is an armored hero; night is when stars shine.", "fruitType": "apple" },
+    { "id": "g3_vo_piece", "relationship": "homophone", "targetWord": "a slice or part", "matchWord": "piece", "sentenceContext": "May I have a piece of peach tart?", "distractorWords": ["peace", "peas"], "explanation": "Piece means a part or slice; peace means calm.", "fruitType": "peach" },
+    { "id": "g3_vo_bare", "relationship": "homophone", "targetWord": "uncovered", "matchWord": "bare", "sentenceContext": "In winter, the orchard branches are bare.", "distractorWords": ["bear", "pear"], "explanation": "Bare means uncovered; bear is the furry animal.", "fruitType": "banana" },
+
+    { "id": "g3_vo_famished", "relationship": "context_clue", "targetWord": "famished (had not eaten all day)", "matchWord": "very hungry", "sentenceContext": "After hiking all morning, Penelope was famished.", "distractorWords": ["full", "tired"], "explanation": "Context clue 'hiking all morning' shows famished means very hungry.", "fruitType": "orange" },
+    { "id": "g3_vo_drowsy", "relationship": "context_clue", "targetWord": "drowsy (yawning at bedtime)", "matchWord": "sleepy", "sentenceContext": "She felt drowsy and yawned under the stars.", "distractorWords": ["excited", "hungry"], "explanation": "Yawning at bedtime shows drowsy means sleepy.", "fruitType": "grape" },
+    { "id": "g3_vo_transparent", "relationship": "context_clue", "targetWord": "transparent (could see right through)", "matchWord": "clear", "sentenceContext": "The crystal glass was so transparent we saw every fish.", "distractorWords": ["muddy", "dark"], "explanation": "Seeing right through it shows transparent means clear.", "fruitType": "blueberry" },
+    { "id": "g3_vo_observe", "relationship": "context_clue", "targetWord": "observe (watched closely with a lens)", "matchWord": "watch", "sentenceContext": "Scientists observe butterflies closely in the garden.", "distractorWords": ["ignore", "hide"], "explanation": "Watching closely with a lens shows observe means watch.", "fruitType": "cherry" },
+    { "id": "g3_vo_preserve", "relationship": "context_clue", "targetWord": "preserve (keep safe for years)", "matchWord": "protect", "sentenceContext": "We preserve the royal orchard so trees thrive for years.", "distractorWords": ["destroy", "forget"], "explanation": "Keeping safe for years shows preserve means protect.", "fruitType": "watermelon" }
+  ]
+}

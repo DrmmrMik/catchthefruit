@@ -31,6 +31,9 @@ export const FruitTypeSchema = z.enum([
 ]);
 export type FruitType = z.infer<typeof FruitTypeSchema>;
 
+export const GradeLevelSchema = z.enum(['grade2', 'grade3']);
+export type GradeLevel = z.infer<typeof GradeLevelSchema>;
+
 export const TopicTypeSchema = z.enum([
   'phonics',
   'morphology',
@@ -53,15 +56,19 @@ export type ScaffoldStage = z.infer<typeof ScaffoldStageSchema>;
 
 export const PhonicsPatternTypeSchema = z.enum([
   'vowel_team',
-  'r_controlled'
+  'r_controlled',
+  'diphthong',
+  'silent_letters',
+  'soft_cg',
+  'multisyllable'
 ]);
 export type PhonicsPatternType = z.infer<typeof PhonicsPatternTypeSchema>;
 
 export const PhonicsItemSchema = z.object({
   id: z.string().min(1),
   pattern: PhonicsPatternTypeSchema,
-  ruleName: z.string().min(1), // e.g. 'ai', 'ay', 'ea_long_e', 'ea_short_e', 'ee', 'ie', 'oa', 'oe', 'ui', 'ue', 'ar', 'er', 'ir', 'or', 'ur'
-  sound: z.string().min(1),    // e.g. '/ē/', '/ĕ/', '/ā/', '/ō/', '/ū/', '/är/', '/ẽr/', '/ôr/'
+  ruleName: z.string().min(1), // e.g. 'ai', 'ay', 'ea_long_e', 'ea_short_e', 'oi', 'kn', 'soft_c', etc.
+  sound: z.string().min(1),    // e.g. '/ē/', '/ĕ/', '/ā/', '/oi/', '/n/', etc.
   word: z.string().min(1),
   sentence: z.string().min(1),
   distractorWords: z.array(z.string().min(1)).min(2),
@@ -76,14 +83,15 @@ export type PhonicsItem = z.infer<typeof PhonicsItemSchema>;
 
 export const AffixTypeSchema = z.enum([
   'prefix',
-  'suffix'
+  'suffix',
+  'root'
 ]);
 export type AffixType = z.infer<typeof AffixTypeSchema>;
 
 export const MorphologyItemSchema = z.object({
   id: z.string().min(1),
   affixType: AffixTypeSchema,
-  affix: z.string().min(1),          // e.g. 're-', 'un-', 'dis-', 'pre-', '-s', '-ed', '-ing', etc.
+  affix: z.string().min(1),          // e.g. 're-', 'un-', 'mis-', '-able', 'tele', etc.
   baseWord: z.string().min(1),       // e.g. 'play', 'jump', 'quick'
   combinedWord: z.string().min(1),   // e.g. 'replay', 'jumped', 'quickly'
   visualSegmentation: z.string().min(1), // e.g. "re + play → replay"
@@ -99,7 +107,9 @@ export type MorphologyItem = z.infer<typeof MorphologyItemSchema>;
 
 export const VocabularyRelationshipSchema = z.enum([
   'synonym',
-  'antonym'
+  'antonym',
+  'homophone',
+  'context_clue'
 ]);
 export type VocabularyRelationship = z.infer<typeof VocabularyRelationshipSchema>;
 
@@ -116,13 +126,16 @@ export const VocabularyItemSchema = z.object({
 export type VocabularyItem = z.infer<typeof VocabularyItemSchema>;
 
 // ============================================================================
-// 5. Extensible Domain: PPS Grade 2 Math Schema
+// 5. Extensible Domain: PPS Grade 2 & Grade 3 Math Schema
 // ============================================================================
 
 export const MathOperationSchema = z.enum([
   'addition',
   'subtraction',
-  'skip_counting'
+  'skip_counting',
+  'multiplication',
+  'division',
+  'rounding'
 ]);
 export type MathOperation = z.infer<typeof MathOperationSchema>;
 

@@ -724,11 +724,11 @@ describe('Tier 2: Boundary & Corner Cases (F01 - F09)', () => {
       }).toThrow();
     });
 
-    it('F04-B3: VocabularyItemSchema rejects invalid relationship enum (e.g. homophone)', () => {
+    it('F04-B3: VocabularyItemSchema rejects invalid relationship enum (e.g. metaphor)', () => {
       expect(() => {
         VocabularyItemSchema.parse({
           id: 'test_4',
-          relationship: 'homophone', // invalid enum
+          relationship: 'metaphor', // invalid enum
           targetWord: 'sea',
           matchWord: 'see',
           sentenceContext: 'I see the sea',
@@ -743,11 +743,11 @@ describe('Tier 2: Boundary & Corner Cases (F01 - F09)', () => {
       expect(() => {
         MathItemSchema.parse({
           id: 'test_5',
-          operation: 'multiplication', // not in Grade 2 addition/subtraction/skip_counting
+          operation: 'modulus', // invalid math operation enum
           operand1: 5,
           operand2: 5,
           result: 25,
-          prompt: '5 x 5 = ?',
+          prompt: '5 mod 5 = ?',
           distractorResults: [20, 30],
           explanation: 'Math expl',
           fruitType: 'lemon'

@@ -163,6 +163,15 @@ export class HUD extends Phaser.GameObjects.Container {
     this.subtextText.setVisible(Boolean(this.currentSubtext));
     this.bannerContainer.add(this.subtextText);
 
+    // Audible cue icon signaling banner can be tapped to re-hear prompt via TTS
+    const speakerCue = scene.add.text(bannerW / 2 - 22, 0, '🔊', {
+      fontFamily: 'Lexend, system-ui, sans-serif',
+      fontSize: '18px',
+      color: '#0369a1'
+    });
+    speakerCue.setOrigin(0.5, 0.5);
+    this.bannerContainer.add(speakerCue);
+
     // Make banner interactive: tapping banner gives tactile click and visual pulse
     this.bannerContainer.setSize(bannerW, bannerH);
     this.bannerContainer.setInteractive({ useHandCursor: true });

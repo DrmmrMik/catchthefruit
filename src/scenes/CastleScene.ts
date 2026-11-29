@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { storageService } from '../services/storage.service';
+import { storageService, isReducedMotionActive } from '../services/storage.service';
 import { audioService } from '../services/audio.service';
 import { decorationService } from '../services/decoration.service';
 import { DecorationCategory, DecorationItem, DecorationSlotType } from '../schema/decorations.schema';
 
-interface SlotDefinition {
+export interface SlotDefinition {
   id: string;
   name: string;
   category: DecorationCategory;
@@ -12,6 +12,23 @@ interface SlotDefinition {
   x: number;
   y: number;
 }
+
+// Calibrated for the 480x800 canvas so zero sprites clip offscreen or overlap Princess Penelope (y=695)
+export const CASTLE_OUTSIDE_SLOTS: SlotDefinition[] = [
+  { id: 'banners', name: 'Tower Banners', category: 'outside', slotType: 'banners', x: 240, y: 175 },
+  { id: 'gate', name: 'Path Lamppost', category: 'outside', slotType: 'gate', x: 390, y: 450 },
+  { id: 'centerpiece', name: 'Courtyard Patio', category: 'outside', slotType: 'centerpiece', x: 240, y: 515 },
+  { id: 'garden_left', name: 'Rose Garden Left', category: 'outside', slotType: 'garden', x: 90, y: 575 },
+  { id: 'garden_right', name: 'Rose Garden Right', category: 'outside', slotType: 'garden', x: 390, y: 575 }
+];
+
+export const CASTLE_INSIDE_SLOTS: SlotDefinition[] = [
+  { id: 'chandelier', name: 'Crystal Chandelier', category: 'inside', slotType: 'wall', x: 240, y: 145 },
+  { id: 'wall', name: 'Gallery Mirror', category: 'inside', slotType: 'wall', x: 90, y: 310 },
+  { id: 'throne', name: 'Royal Throne', category: 'inside', slotType: 'throne', x: 240, y: 495 },
+  { id: 'table', name: 'Tea & Books Table', category: 'inside', slotType: 'table', x: 90, y: 575 },
+  { id: 'seating', name: 'Cozy Parlor Seating', category: 'inside', slotType: 'seating', x: 390, y: 575 }
+];
 
 export class CastleScene extends Phaser.Scene {
   private currentView: DecorationCategory = 'outside';
@@ -24,26 +41,15 @@ export class CastleScene extends Phaser.Scene {
     inside: {}
   };
   private slotContainers: Phaser.GameObjects.Container[] = [];
+  private viewToggleContainer?: Phaser.GameObjects.Container;
   private princess?: Phaser.GameObjects.Sprite;
   private returnTo: string = 'MenuScene';
   private modalContainer?: Phaser.GameObjects.Container;
   private isActionInProgress: boolean = false;
+  private reducedMotion: boolean = false;
 
-  private outsideSlots: SlotDefinition[] = [
-    { id: 'banners', name: 'Tower Banners', category: 'outside', slotType: 'banners', x: 270, y: 190 },
-    { id: 'gate', name: 'Path Lamppost', category: 'outside', slotType: 'gate', x: 440, y: 550 },
-    { id: 'centerpiece', name: 'Courtyard Patio', category: 'outside', slotType: 'centerpiece', x: 270, y: 640 },
-    { id: 'garden_left', name: 'Rose Garden Left', category: 'outside', slotType: 'garden', x: 95, y: 680 },
-    { id: 'garden_right', name: 'Rose Garden Right', category: 'outside', slotType: 'garden', x: 445, y: 680 }
-  ];
-
-  private insideSlots: SlotDefinition[] = [
-    { id: 'chandelier', name: 'Crystal Chandelier', category: 'inside', slotType: 'wall', x: 270, y: 135 },
-    { id: 'wall', name: 'Gallery Mirror', category: 'inside', slotType: 'wall', x: 80, y: 310 },
-    { id: 'throne', name: 'Royal Throne', category: 'inside', slotType: 'throne', x: 270, y: 570 },
-    { id: 'table', name: 'Tea & Books Table', category: 'inside', slotType: 'table', x: 100, y: 660 },
-    { id: 'seating', name: 'Cozy Parlor Seating', category: 'inside', slotType: 'seating', x: 435, y: 660 }
-  ];
+  private outsideSlots: SlotDefinition[] = CASTLE_OUTSIDE_SLOTS;
+  private insideSlots: SlotDefinition[] = CASTLE_INSIDE_SLOTS;
 
   constructor() {
     super({ key: 'CastleScene' });
@@ -52,6 +58,11 @@ export class CastleScene extends Phaser.Scene {
   init(data?: { returnTo?: string; initialView?: DecorationCategory }): void {
     if (data?.returnTo) this.returnTo = data.returnTo;
     if (data?.initialView) this.currentView = data.initialView;
+    this.reducedMotion = isReducedMotionActive(false);
+    if (this.viewToggleContainer) {
+      this.viewToggleContainer.destroy();
+      this.viewToggleContainer = undefined;
+    }
   }
 
   async create(): Promise<void> {
@@ -61,7 +72,7 @@ export class CastleScene extends Phaser.Scene {
     // Load user storage data
     await this.refreshStorageData();
 
-    // 1. Background Image (scaled to fill 540x960 canvas)
+    // 1. Background Image (scaled to fill 480x800 canvas)
     this.background = this.add.image(width / 2, height / 2, this.currentView === 'outside' ? 'castle-exterior' : 'castle-interior')
       .setDisplaySize(width, height)
       .setDepth(0);
@@ -77,6 +88,18 @@ export class CastleScene extends Phaser.Scene {
 
     // 5. Bottom Action Bar: "Open Marketplace" Button
     this.createBottomBar(width, height);
+
+    // Keyboard accessibility: ESC closes open modal or returns to previous scene
+    if (typeof this.input?.keyboard?.on === 'function') {
+      this.input.keyboard.on('keydown-ESC', () => {
+        audioService.playClick();
+        if (this.modalContainer) {
+          this.closeModal();
+        } else {
+          this.scene.start(this.returnTo);
+        }
+      });
+    }
   }
 
   private async refreshStorageData(): Promise<void> {
@@ -84,6 +107,7 @@ export class CastleScene extends Phaser.Scene {
     this.coins = progress.coins ?? 0;
     this.inventory = progress.inventory ?? [];
     this.placedDecorations = progress.placedDecorations ?? { outside: {}, inside: {} };
+    this.reducedMotion = isReducedMotionActive(progress.settings?.reducedMotion);
   }
 
   private createHeader(width: number): void {
@@ -131,7 +155,13 @@ export class CastleScene extends Phaser.Scene {
   }
 
   private createViewToggle(width: number): void {
+    if (this.viewToggleContainer) {
+      this.viewToggleContainer.destroy();
+      this.viewToggleContainer = undefined;
+    }
+
     const toggleContainer = this.add.container(width / 2, 85).setDepth(10);
+    this.viewToggleContainer = toggleContainer;
 
     const outsideBtn = this.createTabButton(-105, 0, '🏰 Grounds', this.currentView === 'outside', () => {
       this.switchView('outside');
@@ -178,7 +208,7 @@ export class CastleScene extends Phaser.Scene {
     // Re-render slots
     this.renderSlots();
 
-    // Re-draw toggle buttons
+    // Re-draw toggle buttons (cleanly replacing previous container)
     const width = this.cameras.main.width;
     this.createViewToggle(width);
   }
@@ -210,15 +240,17 @@ export class CastleScene extends Phaser.Scene {
         const targetSize = slot.slotType === 'centerpiece' || slot.slotType === 'throne' ? 104 : 88;
         sprite.setDisplaySize(targetSize, targetSize);
 
-        // Gentle floating hover tween
-        this.tweens.add({
-          targets: sprite,
-          y: -4,
-          duration: 1800,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut'
-        });
+        // Gentle floating hover tween (gated on reducedMotion)
+        if (!this.reducedMotion) {
+          this.tweens.add({
+            targets: sprite,
+            y: -4,
+            duration: 1800,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+          });
+        }
 
         // Small badge label showing item name
         const nameBadge = this.add.text(0, 48, placedItem.name, {
@@ -274,15 +306,17 @@ export class CastleScene extends Phaser.Scene {
 
         container.add([bg, plusText, slotLabel]);
 
-        // Pulsing glow tween on empty slot
-        this.tweens.add({
-          targets: container,
-          scale: 1.06,
-          duration: 1000,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut'
-        });
+        // Pulsing glow tween on empty slot (gated on reducedMotion)
+        if (!this.reducedMotion) {
+          this.tweens.add({
+            targets: container,
+            scale: 1.06,
+            duration: 1000,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+          });
+        }
 
         // Hitbox >= 48px
         container.setSize(90, 50);
@@ -312,7 +346,7 @@ export class CastleScene extends Phaser.Scene {
       .setDepth(6)
       .setDisplaySize(72, 96);
 
-    if (this.anims.exists('princess-idle')) {
+    if (!this.reducedMotion && this.anims.exists('princess-idle')) {
       this.princess.play('princess-idle');
     }
 
@@ -748,11 +782,17 @@ export class CastleScene extends Phaser.Scene {
     });
     this.modalContainer.add(returnBtn);
 
-    // Marketplace Category Tabs
+    // Marketplace Category Tabs & Paginated Catalog (4 items/page for dyslexia-friendly 13px-15px text)
     let activeMarketCategory: DecorationCategory = this.currentView;
-    const renderCatalog = (cat: DecorationCategory) => {
+    let currentPage = 0;
+    const PAGE_SIZE = 4;
+
+    const renderCatalog = (cat: DecorationCategory, page: number = 0) => {
       activeMarketCategory = cat;
       const items = decorationService.getItemsByCategory(cat);
+      const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+      currentPage = Math.max(0, Math.min(page, totalPages - 1));
+      const pageItems = items.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
 
       // Remove existing item rows
       if ((this.modalContainer as any).__itemsGroup) {
@@ -762,13 +802,12 @@ export class CastleScene extends Phaser.Scene {
       const itemsGroup = this.add.container(0, 0);
       (this.modalContainer as any).__itemsGroup = itemsGroup;
 
-      const rowCount = items.length;
-      const rowHeight = rowCount > 6 ? 56 : 62;
-      const gap = rowCount > 6 ? 6 : 8;
+      const rowHeight = 96;
+      const gap = 10;
       const step = rowHeight + gap;
-      let rowY = modalY + 148 + rowHeight / 2;
+      let rowY = modalY + 146 + rowHeight / 2;
 
-      for (const item of items) {
+      for (const item of pageItems) {
         const isOwned = this.inventory.includes(item.id);
         const canAfford = this.coins >= item.price;
 
@@ -776,23 +815,23 @@ export class CastleScene extends Phaser.Scene {
         const rbg = this.add.graphics();
         rbg.fillStyle(isOwned ? 0xf0fdf4 : 0xf8fafc, 1);
         rbg.lineStyle(1.5, isOwned ? 0x86efac : 0xe2e8f0, 1);
-        rbg.fillRoundedRect(-215, -rowHeight / 2, 430, rowHeight, 12);
-        rbg.strokeRoundedRect(-215, -rowHeight / 2, 430, rowHeight, 12);
+        rbg.fillRoundedRect(-215, -rowHeight / 2, 430, rowHeight, 14);
+        rbg.strokeRoundedRect(-215, -rowHeight / 2, 430, rowHeight, 14);
 
-        const icon = this.add.image(-175, 0, 'atlas', item.icon).setDisplaySize(46, 46);
+        const icon = this.add.image(-175, 0, 'atlas', item.icon).setDisplaySize(54, 54);
 
-        const name = this.add.text(-140, -14, item.name, {
+        const name = this.add.text(-136, -32, item.name, {
           fontFamily: 'Lexend, sans-serif',
-          fontSize: '13px',
+          fontSize: '15px',
           color: '#0f172a',
           fontStyle: 'bold'
         });
 
-        const desc = this.add.text(-140, 4, item.description, {
+        const desc = this.add.text(-136, -8, item.description, {
           fontFamily: 'Lexend, sans-serif',
-          fontSize: '10px',
+          fontSize: '13px',
           color: '#334155', // Slate 700 (WCAG AAA >= 7:1)
-          wordWrap: { width: 220 }
+          wordWrap: { width: 224 }
         });
 
         // Price / Status Button (hitbox >= 48px, WCAG AAA >= 7:1)
@@ -816,7 +855,7 @@ export class CastleScene extends Phaser.Scene {
         bbg.fillRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, 14);
         const blbl = this.add.text(0, 0, btnText, {
           fontFamily: 'Lexend, sans-serif',
-          fontSize: '12px',
+          fontSize: '13px',
           color: '#ffffff',
           fontStyle: 'bold'
         }).setOrigin(0.5);
@@ -840,7 +879,7 @@ export class CastleScene extends Phaser.Scene {
                 await this.refreshStorageData();
                 this.coinText.setText(`${this.coins}`);
                 subtitle.setText(`Balance: ${this.coins} Princess Coins 🪙`);
-                renderCatalog(activeMarketCategory);
+                renderCatalog(activeMarketCategory, currentPage);
                 this.renderSlots();
               }
             } catch (err) {
@@ -849,6 +888,15 @@ export class CastleScene extends Phaser.Scene {
               this.isActionInProgress = false;
             }
           });
+        } else if (!isOwned && !canAfford) {
+          // Helpful feedback instead of silently dead button
+          buyBtn.setInteractive({ useHandCursor: true });
+          buyBtn.on('pointerdown', () => {
+            audioService.playMiss();
+            const needed = item.price - this.coins;
+            subtitle.setText(`Need ${needed} more 🪙 for ${item.name}!`);
+            subtitle.setColor('#b45309');
+          });
         }
 
         row.add([rbg, icon, name, desc, buyBtn]);
@@ -856,20 +904,84 @@ export class CastleScene extends Phaser.Scene {
         rowY += step;
       }
 
+      // Pagination bar when > 1 page (touch targets >= 48px)
+      if (totalPages > 1) {
+        const pagerY = modalY + modalH - 92;
+        const pageLabel = this.add.text(width / 2, pagerY, `Page ${currentPage + 1} of ${totalPages}`, {
+          fontFamily: 'Lexend, sans-serif',
+          fontSize: '14px',
+          color: '#1e293b',
+          fontStyle: 'bold'
+        }).setOrigin(0.5);
+        itemsGroup.add(pageLabel);
+
+        if (currentPage > 0) {
+          const prevBtn = this.add.container(width / 2 - 130, pagerY);
+          const pbg = this.add.graphics();
+          pbg.fillStyle(0xe2e8f0, 1);
+          pbg.fillRoundedRect(-54, -24, 108, 48, 12);
+          const plbl = this.add.text(0, 0, '◀ Prev', {
+            fontFamily: 'Lexend, sans-serif',
+            fontSize: '14px',
+            color: '#0f172a',
+            fontStyle: 'bold'
+          }).setOrigin(0.5);
+          prevBtn.add([pbg, plbl]);
+          prevBtn.setSize(108, 48);
+          prevBtn.setInteractive({ useHandCursor: true });
+          prevBtn.on('pointerdown', () => {
+            audioService.playClick();
+            renderCatalog(activeMarketCategory, currentPage - 1);
+          });
+          itemsGroup.add(prevBtn);
+        }
+
+        if (currentPage < totalPages - 1) {
+          const nextBtn = this.add.container(width / 2 + 130, pagerY);
+          const nbg = this.add.graphics();
+          nbg.fillStyle(0xe2e8f0, 1);
+          nbg.fillRoundedRect(-54, -24, 108, 48, 12);
+          const nlbl = this.add.text(0, 0, 'Next ▶', {
+            fontFamily: 'Lexend, sans-serif',
+            fontSize: '14px',
+            color: '#0f172a',
+            fontStyle: 'bold'
+          }).setOrigin(0.5);
+          nextBtn.add([nbg, nlbl]);
+          nextBtn.setSize(108, 48);
+          nextBtn.setInteractive({ useHandCursor: true });
+          nextBtn.on('pointerdown', () => {
+            audioService.playClick();
+            renderCatalog(activeMarketCategory, currentPage + 1);
+          });
+          itemsGroup.add(nextBtn);
+        }
+      }
+
       this.modalContainer?.add(itemsGroup);
     };
 
-    // Category Tabs in Marketplace
-    const tabOutside = this.createTabButton(width / 2 - 100, modalY + 98, '🌸 Outside Decor', activeMarketCategory === 'outside', () => {
-      renderCatalog('outside');
-    });
+    // Category Tabs in Marketplace (re-rendered on switch so active highlight always updates)
+    let tabsGroup: Phaser.GameObjects.Container | undefined;
+    const renderMarketTabs = (cat: DecorationCategory) => {
+      if (tabsGroup) {
+        tabsGroup.destroy();
+      }
+      tabsGroup = this.add.container(0, 0);
+      const tabOutside = this.createTabButton(width / 2 - 100, modalY + 98, '🌸 Outside Decor', cat === 'outside', () => {
+        renderMarketTabs('outside');
+        renderCatalog('outside', 0);
+      });
+      const tabInside = this.createTabButton(width / 2 + 100, modalY + 98, '🛋️ Inside Furniture', cat === 'inside', () => {
+        renderMarketTabs('inside');
+        renderCatalog('inside', 0);
+      });
+      tabsGroup.add([tabOutside, tabInside]);
+      this.modalContainer?.add(tabsGroup);
+    };
 
-    const tabInside = this.createTabButton(width / 2 + 100, modalY + 98, '🛋️ Inside Furniture', activeMarketCategory === 'inside', () => {
-      renderCatalog('inside');
-    });
-
-    this.modalContainer.add([tabOutside, tabInside]);
-    renderCatalog(activeMarketCategory);
+    renderMarketTabs(activeMarketCategory);
+    renderCatalog(activeMarketCategory, 0);
   }
 
   private closeModal(): void {

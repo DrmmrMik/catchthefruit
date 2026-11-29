@@ -18,7 +18,10 @@ export const SettingsSchema = z.object({
   sfxVolume: z.number().min(0).max(1).default(0.8),
   musicVolume: z.number().min(0).max(1).default(0.5),
   ttsEnabled: z.boolean().default(true),
-  highContrast: z.boolean().default(false)
+  highContrast: z.boolean().default(false),
+  reducedMotion: z.boolean().default(false),
+  muted: z.boolean().default(false),
+  gradeLevel: z.enum(['grade2', 'grade3']).default('grade2')
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -66,7 +69,11 @@ export const DEFAULT_UNLOCKED_LEVELS: Record<string, boolean> = {
   'phonics_1': true,
   'morphology_1': true,
   'vocabulary_1': true,
-  'math_1': true
+  'math_1': true,
+  'grade3_phonics_1': true,
+  'grade3_morphology_1': true,
+  'grade3_vocabulary_1': true,
+  'grade3_math_1': true
 };
 
 export const PlacedDecorationsSchema = z.object({
@@ -78,8 +85,8 @@ export type PlacedDecorations = z.infer<typeof PlacedDecorationsSchema>;
 export const UserProgressSchema = z.object({
   version: z.number().int().default(1),
   unlockedLevels: z.record(z.string(), z.boolean()).default(DEFAULT_UNLOCKED_LEVELS),
-  stars: z.record(z.string(), z.number()).default({}), // key: `${topic}_${levelNumber}` -> 1..3
-  highScores: z.record(z.string(), z.number()).default({}), // key: `${topic}_${levelNumber}` -> score
+  stars: z.record(z.string(), z.number()).default({}), // key: `${topic}_${levelNumber}` (grade2) or `grade3_${topic}_${levelNumber}`
+  highScores: z.record(z.string(), z.number()).default({}),
   coins: z.number().int().min(0).default(0),
   inventory: z.array(z.string()).default([]),
   placedDecorations: PlacedDecorationsSchema.default({ outside: {}, inside: {} }),
@@ -94,9 +101,14 @@ export const UserProgressSchema = z.object({
     sfxVolume: 0.8,
     musicVolume: 0.5,
     ttsEnabled: true,
-    highContrast: false
+    highContrast: false,
+    reducedMotion: false,
+    muted: false,
+    gradeLevel: 'grade2'
   }),
   orchardGrowthStage: z.number().int().min(0).default(0),
+  lastPlayedTopic: z.string().optional(),
+  lastPlayedLevel: z.number().int().positive().optional(),
   lastActiveTimestamp: z.number().int().default(() => Date.now())
 });
 export type UserProgress = z.infer<typeof UserProgressSchema>;
