@@ -187,7 +187,8 @@ export class GameScene extends Phaser.Scene {
           this.topic,
           this.levelNumber,
           12,
-          progress.errorStats
+          progress.errorStats,
+          initialQuestion?.subTopic
         );
       }
     });
@@ -303,7 +304,11 @@ export class GameScene extends Phaser.Scene {
         topic: this.topic,
         levelNumber: this.levelNumber,
         title: levelConfig?.name ?? `Level ${this.levelNumber}`,
-        prompt: levelConfig?.prompt ?? initialQuestion?.prompt ?? 'Catch the Target Fruit!',
+        prompt:
+          (this.topic === 'phonics' ? initialQuestion?.prompt : levelConfig?.prompt) ??
+          levelConfig?.prompt ??
+          initialQuestion?.prompt ??
+          'Catch the Target Fruit!',
         description: levelConfig?.description,
         targetPatterns: levelConfig?.targetPatterns,
         sampleWords,

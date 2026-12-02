@@ -361,6 +361,24 @@ describe('Milestone 2 Curriculum & Zod Schema Validation', () => {
       }
     });
 
+    it('keeps a single consistent prompt across the entire round for all Phonics levels (never flips trickster vs regular mid-round)', () => {
+      for (let lvl = 1; lvl <= 5; lvl++) {
+        const questions = service.generateQuestionSet('phonics', lvl, 12);
+        expect(questions.length).toBe(12);
+        const uniquePrompts = new Set(questions.map((q) => q.prompt));
+        expect(uniquePrompts.size, `Phonics Level ${lvl} switched prompts mid-round: ${[...uniquePrompts].join(' | ')}`).toBe(1);
+      }
+
+      // Explicitly verify both locked modes work cleanly in Level 2 without mixing
+      const longRound = service.generateQuestionSet('phonics', 2, 12, undefined, 'ea_long_e');
+      expect(longRound.every((q) => q.subTopic === 'ea_long_e')).toBe(true);
+      expect(new Set(longRound.map((q) => q.prompt)).size).toBe(1);
+
+      const tricksterRound = service.generateQuestionSet('phonics', 2, 12, undefined, 'ea_short_e');
+      expect(tricksterRound.every((q) => q.subTopic === 'ea_short_e')).toBe(true);
+      expect(new Set(tricksterRound.map((q) => q.prompt)).size).toBe(1);
+    });
+
     it('generates item-specific prompts in Vocabulary Level 3 rather than blanket text', () => {
       const questions = service.generateQuestionSet('vocabulary', 3, 6);
       for (const q of questions) {

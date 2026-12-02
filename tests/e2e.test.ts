@@ -512,9 +512,9 @@ describe('Tier 1: Feature Coverage (F01 - F09)', () => {
   });
 
   describe('F09: Service Worker & PWA Publish Gate', () => {
-    it('F09-1: sw.js defines cache version catch-the-fruit-v1', () => {
+    it('F09-1: sw.js defines versioned cache name catch-the-fruit-vN', () => {
       const sw = fs.readFileSync(SW_JS_PATH, 'utf-8');
-      expect(sw).toContain("const CACHE_NAME = 'catch-the-fruit-v1'");
+      expect(sw).toMatch(/const CACHE_NAME = 'catch-the-fruit-v\d+'/);
     });
 
     it('F09-2: sw.js precache list includes essential offline assets', () => {

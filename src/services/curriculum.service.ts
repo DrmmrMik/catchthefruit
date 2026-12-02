@@ -408,7 +408,8 @@ export class CurriculumService {
     topic: TopicType,
     levelNumber: number,
     count?: number,
-    errorStats?: { patternErrors?: Record<string, number>; wordErrors?: Record<string, number> }
+    errorStats?: { patternErrors?: Record<string, number>; wordErrors?: Record<string, number> },
+    lockedSubTopic?: string
   ): CurriculumItem[] {
     const level = this.getLevel(topic, levelNumber);
     const items = this.getItemsForTopic(topic);
@@ -435,6 +436,38 @@ export class CurriculumService {
       });
       if (filtered.length > 0) {
         pool = filtered;
+      }
+    }
+
+    // Phonics single-rule-per-round invariant: never flip mid-round between opposing rules
+    // (e.g. regular long /ē/ 'ea' vs trickster short /ĕ/ 'ea').
+    if (topic === 'phonics') {
+      const ruleNames = new Set(
+        pool.map((i) => ('ruleName' in i ? i.ruleName : '')).filter(Boolean)
+      );
+      const hasBothEa = ruleNames.has('ea_long_e') && ruleNames.has('ea_short_e');
+      if (hasBothEa) {
+        if (ruleNames.size > 2) {
+          // Mixed/Boss level: exclude opposing ea_long_e/ea_short_e items that would hijack the level prompt mid-round
+          const nonOpposing = pool.filter(
+            (i) => !('ruleName' in i) || (i.ruleName !== 'ea_long_e' && i.ruleName !== 'ea_short_e')
+          );
+          if (nonOpposing.length > 0) {
+            pool = nonOpposing;
+          }
+        } else {
+          // Dedicated 'ea' discrimination level: lock the entire round to ONE consistent rule
+          const chosenRule =
+            lockedSubTopic === 'ea_long_e' || lockedSubTopic === 'ea_short_e'
+              ? lockedSubTopic
+              : Math.random() < 0.5
+                ? 'ea_long_e'
+                : 'ea_short_e';
+          const lockedPool = pool.filter((i) => 'ruleName' in i && i.ruleName === chosenRule);
+          if (lockedPool.length > 0) {
+            pool = lockedPool;
+          }
+        }
       }
     }
 

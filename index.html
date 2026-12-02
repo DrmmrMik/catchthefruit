@@ -126,13 +126,23 @@
       </div>
     </div>
 
-    <!-- Service Worker Registration -->
+    <!-- Service Worker Registration with Auto-Reload on Update -->
     <script>
       if ('serviceWorker' in navigator) {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let swRefreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController && !swRefreshing) {
+            swRefreshing = true;
+            window.location.reload();
+          }
+        });
+
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js')
             .then((registration) => {
               console.log('[PWA] Service Worker registered with scope:', registration.scope);
+              registration.update().catch(() => {});
             })
             .catch((error) => {
               console.error('[PWA] Service Worker registration failed:', error);
