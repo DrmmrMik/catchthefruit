@@ -113,7 +113,7 @@
         border-width: 0;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-DG9Ii4Bx.js"></script>
+    <script type="module" crossorigin src="./assets/index-Bd0MBrmp.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/phaser-CTbIuaw5.js">
     <link rel="modulepreload" crossorigin href="./assets/zod-BCLhFdZ4.js">
     <link rel="modulepreload" crossorigin href="./assets/idb-BeCjO4UJ.js">
@@ -130,13 +130,23 @@
       </div>
     </div>
 
-    <!-- Service Worker Registration -->
+    <!-- Service Worker Registration with Auto-Reload on Update -->
     <script>
       if ('serviceWorker' in navigator) {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let swRefreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController && !swRefreshing) {
+            swRefreshing = true;
+            window.location.reload();
+          }
+        });
+
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js')
             .then((registration) => {
               console.log('[PWA] Service Worker registered with scope:', registration.scope);
+              registration.update().catch(() => {});
             })
             .catch((error) => {
               console.error('[PWA] Service Worker registration failed:', error);
