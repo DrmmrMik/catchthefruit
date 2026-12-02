@@ -13,7 +13,11 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "single_rule",
-      "targetPatterns": ["mis-", "non-", "over-"],
+      "targetPatterns": [
+        "mis-",
+        "non-",
+        "over-"
+      ],
       "prompt": "Catch words with prefixes mis-, non-, or over-!",
       "spokenPrompt": "Catch words built with prefixes mis, non, or over!"
     },
@@ -27,7 +31,11 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "discrimination",
-      "targetPatterns": ["sub-", "inter-", "super-"],
+      "targetPatterns": [
+        "sub-",
+        "inter-",
+        "super-"
+      ],
       "prompt": "Catch words with prefixes sub-, inter-, or super-!",
       "spokenPrompt": "Catch words built with prefixes sub, inter, or super!"
     },
@@ -41,7 +49,11 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "mixed_patterns",
-      "targetPatterns": ["-able", "-ment", "-ness"],
+      "targetPatterns": [
+        "-able",
+        "-ment",
+        "-ness"
+      ],
       "prompt": "Catch words ending in -able, -ment, or -ness!",
       "spokenPrompt": "Catch words ending in able, ment, or ness!"
     },
@@ -55,7 +67,12 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "mixed_patterns",
-      "targetPatterns": ["tele", "auto", "bio", "graph"],
+      "targetPatterns": [
+        "tele",
+        "auto",
+        "bio",
+        "graph"
+      ],
       "prompt": "Catch words built with roots tele, auto, bio, or graph!",
       "spokenPrompt": "Catch words built with Greek and Latin roots!"
     },
@@ -74,28 +91,285 @@
     }
   ],
   "items": [
-    { "id": "g3_mo_misread", "affixType": "prefix", "affix": "mis-", "baseWord": "read", "combinedWord": "misread", "visualSegmentation": "mis + read → misread", "distractorWords": ["reread", "reading"], "explanation": "mis- means wrongly: misread means to read wrongly.", "fruitType": "apple" },
-    { "id": "g3_mo_misplace", "affixType": "prefix", "affix": "mis-", "baseWord": "place", "combinedWord": "misplace", "visualSegmentation": "mis + place → misplace", "distractorWords": ["replace", "placed"], "explanation": "mis- means wrongly: misplace means to put in the wrong place.", "fruitType": "orange" },
-    { "id": "g3_mo_nonstop", "affixType": "prefix", "affix": "non-", "baseWord": "stop", "combinedWord": "nonstop", "visualSegmentation": "non + stop → nonstop", "distractorWords": ["stopped", "unstop"], "explanation": "non- means not: nonstop means without stopping.", "fruitType": "grape" },
-    { "id": "g3_mo_nonfiction", "affixType": "prefix", "affix": "non-", "baseWord": "fiction", "combinedWord": "nonfiction", "visualSegmentation": "non + fiction → nonfiction", "distractorWords": ["fictional", "refiction"], "explanation": "non- means not: nonfiction is true, factual writing.", "fruitType": "banana" },
-    { "id": "g3_mo_overgrow", "affixType": "prefix", "affix": "over-", "baseWord": "grow", "combinedWord": "overgrow", "visualSegmentation": "over + grow → overgrow", "distractorWords": ["regrow", "growing"], "explanation": "over- means too much: overgrow means to grow too large.", "fruitType": "watermelon" },
-
-    { "id": "g3_mo_subway", "affixType": "prefix", "affix": "sub-", "baseWord": "way", "combinedWord": "subway", "visualSegmentation": "sub + way → subway", "distractorWords": ["highway", "pathway"], "explanation": "sub- means under: a subway runs underground.", "fruitType": "blueberry" },
-    { "id": "g3_mo_submarine", "affixType": "prefix", "affix": "sub-", "baseWord": "marine", "combinedWord": "submarine", "visualSegmentation": "sub + marine → submarine", "distractorWords": ["mariner", "supermarine"], "explanation": "sub- means under: a submarine travels under the sea.", "fruitType": "strawberry" },
-    { "id": "g3_mo_interact", "affixType": "prefix", "affix": "inter-", "baseWord": "act", "combinedWord": "interact", "visualSegmentation": "inter + act → interact", "distractorWords": ["react", "action"], "explanation": "inter- means between: interact means to act with each other.", "fruitType": "peach" },
-    { "id": "g3_mo_superhero", "affixType": "prefix", "affix": "super-", "baseWord": "hero", "combinedWord": "superhero", "visualSegmentation": "super + hero → superhero", "distractorWords": ["heroic", "subhero"], "explanation": "super- means above or great: a superhero has extraordinary powers.", "fruitType": "cherry" },
-    { "id": "g3_mo_superstar", "affixType": "prefix", "affix": "super-", "baseWord": "star", "combinedWord": "superstar", "visualSegmentation": "super + star → superstar", "distractorWords": ["starry", "starlight"], "explanation": "super- means above or great: superstar means a famous star.", "fruitType": "plum" },
-
-    { "id": "g3_mo_readable", "affixType": "suffix", "affix": "-able", "baseWord": "read", "combinedWord": "readable", "visualSegmentation": "read + able → readable", "distractorWords": ["reader", "reread"], "explanation": "-able means able to be: readable means easy to read.", "fruitType": "kiwi" },
-    { "id": "g3_mo_enjoyable", "affixType": "suffix", "affix": "-able", "baseWord": "enjoy", "combinedWord": "enjoyable", "visualSegmentation": "enjoy + able → enjoyable", "distractorWords": ["enjoyed", "enjoying"], "explanation": "-able means able to be: enjoyable means fun to enjoy.", "fruitType": "lemon" },
-    { "id": "g3_mo_movement", "affixType": "suffix", "affix": "-ment", "baseWord": "move", "combinedWord": "movement", "visualSegmentation": "move + ment → movement", "distractorWords": ["moving", "mover"], "explanation": "-ment forms a noun: movement is the act of moving.", "fruitType": "apple" },
-    { "id": "g3_mo_kindness", "affixType": "suffix", "affix": "-ness", "baseWord": "kind", "combinedWord": "kindness", "visualSegmentation": "kind + ness → kindness", "distractorWords": ["kindly", "unkind"], "explanation": "-ness means state of being: kindness is being kind.", "fruitType": "orange" },
-    { "id": "g3_mo_brightest", "affixType": "suffix", "affix": "-ness", "baseWord": "bright", "combinedWord": "brightness", "visualSegmentation": "bright + ness → brightness", "distractorWords": ["brightly", "brighter"], "explanation": "-ness means state of being: brightness is how bright something is.", "fruitType": "grape" },
-
-    { "id": "g3_mo_telescope", "affixType": "root", "affix": "tele", "baseWord": "scope", "combinedWord": "telescope", "visualSegmentation": "tele + scope → telescope", "distractorWords": ["microscope", "periscope"], "explanation": "tele means far: a telescope helps you see far away.", "fruitType": "strawberry" },
-    { "id": "g3_mo_telephone", "affixType": "root", "affix": "tele", "baseWord": "phone", "combinedWord": "telephone", "visualSegmentation": "tele + phone → telephone", "distractorWords": ["megaphone", "headphone"], "explanation": "tele means far: a telephone carries sound from far away.", "fruitType": "watermelon" },
-    { "id": "g3_mo_autograph", "affixType": "root", "affix": "auto", "baseWord": "graph", "combinedWord": "autograph", "visualSegmentation": "auto + graph → autograph", "distractorWords": ["photograph", "paragraph"], "explanation": "auto means self + graph means write: your own written signature.", "fruitType": "blueberry" },
-    { "id": "g3_mo_biology", "affixType": "root", "affix": "bio", "baseWord": "logy", "combinedWord": "biology", "visualSegmentation": "bio + logy → biology", "distractorWords": ["geology", "zoology"], "explanation": "bio means life: biology is the study of living things.", "fruitType": "peach" },
-    { "id": "g3_mo_biography", "affixType": "root", "affix": "graph", "baseWord": "bio", "combinedWord": "biography", "visualSegmentation": "bio + graphy → biography", "distractorWords": ["geography", "photography"], "explanation": "bio (life) + graph (write): a written story of someone's life.", "fruitType": "cherry" }
+    {
+      "id": "g3_mo_misread",
+      "affixType": "prefix",
+      "affix": "mis-",
+      "baseWord": "read",
+      "combinedWord": "misread",
+      "visualSegmentation": "mis + read → misread",
+      "distractorWords": [
+        "reread",
+        "reading"
+      ],
+      "explanation": "mis- means wrongly: misread means to read wrongly.",
+      "fruitType": "apple"
+    },
+    {
+      "id": "g3_mo_misplace",
+      "affixType": "prefix",
+      "affix": "mis-",
+      "baseWord": "place",
+      "combinedWord": "misplace",
+      "visualSegmentation": "mis + place → misplace",
+      "distractorWords": [
+        "replace",
+        "placed"
+      ],
+      "explanation": "mis- means wrongly: misplace means to put in the wrong place.",
+      "fruitType": "orange"
+    },
+    {
+      "id": "g3_mo_nonstop",
+      "affixType": "prefix",
+      "affix": "non-",
+      "baseWord": "stop",
+      "combinedWord": "nonstop",
+      "visualSegmentation": "non + stop → nonstop",
+      "distractorWords": [
+        "stopped",
+        "stopping"
+      ],
+      "explanation": "non- means not: nonstop means without stopping.",
+      "fruitType": "grape"
+    },
+    {
+      "id": "g3_mo_nonfiction",
+      "affixType": "prefix",
+      "affix": "non-",
+      "baseWord": "fiction",
+      "combinedWord": "nonfiction",
+      "visualSegmentation": "non + fiction → nonfiction",
+      "distractorWords": [
+        "fictional",
+        "factory"
+      ],
+      "explanation": "non- means not: nonfiction is true, factual writing.",
+      "fruitType": "banana"
+    },
+    {
+      "id": "g3_mo_overgrow",
+      "affixType": "prefix",
+      "affix": "over-",
+      "baseWord": "grow",
+      "combinedWord": "overgrow",
+      "visualSegmentation": "over + grow → overgrow",
+      "distractorWords": [
+        "regrow",
+        "growing"
+      ],
+      "explanation": "over- means too much: overgrow means to grow too large.",
+      "fruitType": "watermelon"
+    },
+    {
+      "id": "g3_mo_subway",
+      "affixType": "prefix",
+      "affix": "sub-",
+      "baseWord": "way",
+      "combinedWord": "subway",
+      "visualSegmentation": "sub + way → subway",
+      "distractorWords": [
+        "highway",
+        "pathway"
+      ],
+      "explanation": "sub- means under: a subway runs underground.",
+      "fruitType": "blueberry"
+    },
+    {
+      "id": "g3_mo_submarine",
+      "affixType": "prefix",
+      "affix": "sub-",
+      "baseWord": "marine",
+      "combinedWord": "submarine",
+      "visualSegmentation": "sub + marine → submarine",
+      "distractorWords": [
+        "mariner",
+        "market"
+      ],
+      "explanation": "sub- means under: a submarine travels under the sea.",
+      "fruitType": "strawberry"
+    },
+    {
+      "id": "g3_mo_interact",
+      "affixType": "prefix",
+      "affix": "inter-",
+      "baseWord": "act",
+      "combinedWord": "interact",
+      "visualSegmentation": "inter + act → interact",
+      "distractorWords": [
+        "react",
+        "action"
+      ],
+      "explanation": "inter- means between: interact means to act with each other.",
+      "fruitType": "peach"
+    },
+    {
+      "id": "g3_mo_superhero",
+      "affixType": "prefix",
+      "affix": "super-",
+      "baseWord": "hero",
+      "combinedWord": "superhero",
+      "visualSegmentation": "super + hero → superhero",
+      "distractorWords": [
+        "heroic",
+        "heron"
+      ],
+      "explanation": "super- means above or great: a superhero has extraordinary powers.",
+      "fruitType": "cherry"
+    },
+    {
+      "id": "g3_mo_superstar",
+      "affixType": "prefix",
+      "affix": "super-",
+      "baseWord": "star",
+      "combinedWord": "superstar",
+      "visualSegmentation": "super + star → superstar",
+      "distractorWords": [
+        "starry",
+        "starlight"
+      ],
+      "explanation": "super- means above or great: superstar means a famous star.",
+      "fruitType": "plum"
+    },
+    {
+      "id": "g3_mo_readable",
+      "affixType": "suffix",
+      "affix": "-able",
+      "baseWord": "read",
+      "combinedWord": "readable",
+      "visualSegmentation": "read + able → readable",
+      "distractorWords": [
+        "reader",
+        "reread"
+      ],
+      "explanation": "-able means able to be: readable means easy to read.",
+      "fruitType": "kiwi"
+    },
+    {
+      "id": "g3_mo_enjoyable",
+      "affixType": "suffix",
+      "affix": "-able",
+      "baseWord": "enjoy",
+      "combinedWord": "enjoyable",
+      "visualSegmentation": "enjoy + able → enjoyable",
+      "distractorWords": [
+        "enjoyed",
+        "enjoying"
+      ],
+      "explanation": "-able means able to be: enjoyable means fun to enjoy.",
+      "fruitType": "lemon"
+    },
+    {
+      "id": "g3_mo_movement",
+      "affixType": "suffix",
+      "affix": "-ment",
+      "baseWord": "move",
+      "combinedWord": "movement",
+      "visualSegmentation": "move + ment → movement",
+      "distractorWords": [
+        "moving",
+        "mover"
+      ],
+      "explanation": "-ment forms a noun: movement is the act of moving.",
+      "fruitType": "apple"
+    },
+    {
+      "id": "g3_mo_kindness",
+      "affixType": "suffix",
+      "affix": "-ness",
+      "baseWord": "kind",
+      "combinedWord": "kindness",
+      "visualSegmentation": "kind + ness → kindness",
+      "distractorWords": [
+        "kindly",
+        "unkind"
+      ],
+      "explanation": "-ness means state of being: kindness is being kind.",
+      "fruitType": "orange"
+    },
+    {
+      "id": "g3_mo_brightest",
+      "affixType": "suffix",
+      "affix": "-ness",
+      "baseWord": "bright",
+      "combinedWord": "brightness",
+      "visualSegmentation": "bright + ness → brightness",
+      "distractorWords": [
+        "brightly",
+        "brighter"
+      ],
+      "explanation": "-ness means state of being: brightness is how bright something is.",
+      "fruitType": "grape"
+    },
+    {
+      "id": "g3_mo_telescope",
+      "affixType": "root",
+      "affix": "tele",
+      "baseWord": "scope",
+      "combinedWord": "telescope",
+      "visualSegmentation": "tele + scope → telescope",
+      "distractorWords": [
+        "microscope",
+        "periscope"
+      ],
+      "explanation": "tele means far: a telescope helps you see far away.",
+      "fruitType": "strawberry"
+    },
+    {
+      "id": "g3_mo_telephone",
+      "affixType": "root",
+      "affix": "tele",
+      "baseWord": "phone",
+      "combinedWord": "telephone",
+      "visualSegmentation": "tele + phone → telephone",
+      "distractorWords": [
+        "megaphone",
+        "headphone"
+      ],
+      "explanation": "tele means far: a telephone carries sound from far away.",
+      "fruitType": "watermelon"
+    },
+    {
+      "id": "g3_mo_autograph",
+      "affixType": "root",
+      "affix": "auto",
+      "baseWord": "graph",
+      "combinedWord": "autograph",
+      "visualSegmentation": "auto + graph → autograph",
+      "distractorWords": [
+        "photograph",
+        "paragraph"
+      ],
+      "explanation": "auto means self + graph means write: your own written signature.",
+      "fruitType": "blueberry"
+    },
+    {
+      "id": "g3_mo_biology",
+      "affixType": "root",
+      "affix": "bio",
+      "baseWord": "logy",
+      "combinedWord": "biology",
+      "visualSegmentation": "bio + logy → biology",
+      "distractorWords": [
+        "geology",
+        "zoology"
+      ],
+      "explanation": "bio means life: biology is the study of living things.",
+      "fruitType": "peach"
+    },
+    {
+      "id": "g3_mo_biography",
+      "affixType": "root",
+      "affix": "graph",
+      "baseWord": "bio",
+      "combinedWord": "biography",
+      "visualSegmentation": "bio + graphy → biography",
+      "distractorWords": [
+        "geography",
+        "photography"
+      ],
+      "explanation": "bio (life) + graph (write): a written story of someone's life.",
+      "fruitType": "cherry"
+    }
   ]
 }

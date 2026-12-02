@@ -13,7 +13,10 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "single_rule",
-      "targetPatterns": ["re-", "un-"],
+      "targetPatterns": [
+        "re-",
+        "un-"
+      ],
       "prompt": "Catch words with prefixes 're-' (again) and 'un-' (not)!",
       "spokenPrompt": "Catch words with prefixes re and un!"
     },
@@ -27,7 +30,10 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "discrimination",
-      "targetPatterns": ["dis-", "pre-"],
+      "targetPatterns": [
+        "dis-",
+        "pre-"
+      ],
       "prompt": "Catch words with prefixes 'dis-' and 'pre-'!",
       "spokenPrompt": "Catch words with prefixes dis and pre!"
     },
@@ -41,7 +47,11 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "mixed_patterns",
-      "targetPatterns": ["-s / -es", "-ed", "-ing"],
+      "targetPatterns": [
+        "-s / -es",
+        "-ed",
+        "-ing"
+      ],
       "prompt": "Catch words ending in -s, -es, -ed, or -ing!",
       "spokenPrompt": "Catch words ending in s, e s, e d, or i n g!"
     },
@@ -55,7 +65,13 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "mixed_patterns",
-      "targetPatterns": ["-er", "-est", "-ful", "-less", "-ly"],
+      "targetPatterns": [
+        "-er",
+        "-est",
+        "-ful",
+        "-less",
+        "-ly"
+      ],
       "prompt": "Catch words with suffixes -er, -est, -ful, -less, or -ly!",
       "spokenPrompt": "Catch words with describing suffixes!"
     },
@@ -81,7 +97,10 @@
       "baseWord": "play",
       "combinedWord": "replay",
       "visualSegmentation": "re + play → replay",
-      "distractorWords": ["reply", "relay"],
+      "distractorWords": [
+        "plan",
+        "plate"
+      ],
       "explanation": "'re-' means again: replay means play again!",
       "fruitType": "apple"
     },
@@ -92,7 +111,10 @@
       "baseWord": "do",
       "combinedWord": "redo",
       "visualSegmentation": "re + do → redo",
-      "distractorWords": ["ride", "read"],
+      "distractorWords": [
+        "done",
+        "doll"
+      ],
       "explanation": "'re-' means again: redo means do again!",
       "fruitType": "orange"
     },
@@ -103,7 +125,10 @@
       "baseWord": "fill",
       "combinedWord": "refill",
       "visualSegmentation": "re + fill → refill",
-      "distractorWords": ["relief", "real"],
+      "distractorWords": [
+        "fall",
+        "full"
+      ],
       "explanation": "'re-' means again: refill means fill again!",
       "fruitType": "blueberry"
     },
@@ -114,7 +139,10 @@
       "baseWord": "write",
       "combinedWord": "rewrite",
       "visualSegmentation": "re + write → rewrite",
-      "distractorWords": ["white", "wrist"],
+      "distractorWords": [
+        "white",
+        "wrist"
+      ],
       "explanation": "'re-' means again: rewrite means write again!",
       "fruitType": "plum"
     },
@@ -125,7 +153,10 @@
       "baseWord": "build",
       "combinedWord": "rebuild",
       "visualSegmentation": "re + build → rebuild",
-      "distractorWords": ["bold", "bundle"],
+      "distractorWords": [
+        "bold",
+        "bundle"
+      ],
       "explanation": "'re-' means again: rebuild means build again!",
       "fruitType": "kiwi"
     },
@@ -136,7 +167,10 @@
       "baseWord": "happy",
       "combinedWord": "unhappy",
       "visualSegmentation": "un + happy → unhappy",
-      "distractorWords": ["helpful", "handy"],
+      "distractorWords": [
+        "helpful",
+        "handy"
+      ],
       "explanation": "'un-' means not: unhappy means not happy!",
       "fruitType": "strawberry"
     },
@@ -147,7 +181,10 @@
       "baseWord": "pack",
       "combinedWord": "unpack",
       "visualSegmentation": "un + pack → unpack",
-      "distractorWords": ["park", "pick"],
+      "distractorWords": [
+        "park",
+        "pick"
+      ],
       "explanation": "'un-' means opposite: unpack means take things out of a pack!",
       "fruitType": "lemon"
     },
@@ -158,7 +195,10 @@
       "baseWord": "lock",
       "combinedWord": "unlock",
       "visualSegmentation": "un + lock → unlock",
-      "distractorWords": ["look", "luck"],
+      "distractorWords": [
+        "look",
+        "luck"
+      ],
       "explanation": "'un-' means opposite: unlock means open a lock!",
       "fruitType": "cherry"
     },
@@ -169,7 +209,10 @@
       "baseWord": "safe",
       "combinedWord": "unsafe",
       "visualSegmentation": "un + safe → unsafe",
-      "distractorWords": ["same", "sail"],
+      "distractorWords": [
+        "same",
+        "sail"
+      ],
       "explanation": "'un-' means not: unsafe means not safe!",
       "fruitType": "banana"
     },
@@ -180,7 +223,10 @@
       "baseWord": "kind",
       "combinedWord": "unkind",
       "visualSegmentation": "un + kind → unkind",
-      "distractorWords": ["king", "kite"],
+      "distractorWords": [
+        "king",
+        "kite"
+      ],
       "explanation": "'un-' means not: unkind means not kind!",
       "fruitType": "peach"
     },
@@ -191,7 +237,10 @@
       "baseWord": "like",
       "combinedWord": "dislike",
       "visualSegmentation": "dis + like → dislike",
-      "distractorWords": ["disk", "dive"],
+      "distractorWords": [
+        "lake",
+        "lime"
+      ],
       "explanation": "'dis-' means not: dislike means do not like!",
       "fruitType": "grape"
     },
@@ -202,7 +251,10 @@
       "baseWord": "agree",
       "combinedWord": "disagree",
       "visualSegmentation": "dis + agree → disagree",
-      "distractorWords": ["danger", "distant"],
+      "distractorWords": [
+        "apple",
+        "angle"
+      ],
       "explanation": "'dis-' means opposite: disagree means not agree!",
       "fruitType": "watermelon"
     },
@@ -213,7 +265,10 @@
       "baseWord": "obey",
       "combinedWord": "disobey",
       "visualSegmentation": "dis + obey → disobey",
-      "distractorWords": ["display", "dish"],
+      "distractorWords": [
+        "open",
+        "oval"
+      ],
       "explanation": "'dis-' means not: disobey means do not obey!",
       "fruitType": "plum"
     },
@@ -224,7 +279,10 @@
       "baseWord": "appear",
       "combinedWord": "disappear",
       "visualSegmentation": "dis + appear → disappear",
-      "distractorWords": ["depart", "differ"],
+      "distractorWords": [
+        "apart",
+        "apron"
+      ],
       "explanation": "'dis-' means opposite of: disappear means vanish from sight!",
       "fruitType": "blueberry"
     },
@@ -235,7 +293,10 @@
       "baseWord": "view",
       "combinedWord": "preview",
       "visualSegmentation": "pre + view → preview",
-      "distractorWords": ["price", "prevail"],
+      "distractorWords": [
+        "vine",
+        "voice"
+      ],
       "explanation": "'pre-' means before: preview means see before!",
       "fruitType": "peach"
     },
@@ -246,7 +307,10 @@
       "baseWord": "heat",
       "combinedWord": "preheat",
       "visualSegmentation": "pre + heat → preheat",
-      "distractorWords": ["pride", "print"],
+      "distractorWords": [
+        "hat",
+        "heart"
+      ],
       "explanation": "'pre-' means before: preheat means heat before baking!",
       "fruitType": "lemon"
     },
@@ -257,7 +321,10 @@
       "baseWord": "pay",
       "combinedWord": "prepay",
       "visualSegmentation": "pre + pay → prepay",
-      "distractorWords": ["pray", "play"],
+      "distractorWords": [
+        "play",
+        "path"
+      ],
       "explanation": "'pre-' means before: prepay means pay before receiving!",
       "fruitType": "apple"
     },
@@ -268,7 +335,10 @@
       "baseWord": "cook",
       "combinedWord": "precook",
       "visualSegmentation": "pre + cook → precook",
-      "distractorWords": ["proud", "prune"],
+      "distractorWords": [
+        "cool",
+        "coat"
+      ],
       "explanation": "'pre-' means before: precook means cook ahead of time!",
       "fruitType": "orange"
     },
@@ -279,7 +349,10 @@
       "baseWord": "box",
       "combinedWord": "boxes",
       "visualSegmentation": "box + es → boxes",
-      "distractorWords": ["boats", "boots"],
+      "distractorWords": [
+        "boat",
+        "boot"
+      ],
       "explanation": "'-es' makes words ending in x plural: boxes means more than one box!",
       "fruitType": "banana"
     },
@@ -290,7 +363,10 @@
       "baseWord": "dish",
       "combinedWord": "dishes",
       "visualSegmentation": "dish + es → dishes",
-      "distractorWords": ["darts", "dimes"],
+      "distractorWords": [
+        "dime",
+        "dart"
+      ],
       "explanation": "'-es' makes words ending in sh plural: dishes means more than one dish!",
       "fruitType": "kiwi"
     },
@@ -301,7 +377,10 @@
       "baseWord": "cat",
       "combinedWord": "cats",
       "visualSegmentation": "cat + s → cats",
-      "distractorWords": ["caps", "cuts"],
+      "distractorWords": [
+        "cap",
+        "cup"
+      ],
       "explanation": "'-s' makes nouns plural: cats means more than one cat!",
       "fruitType": "strawberry"
     },
@@ -312,7 +391,10 @@
       "baseWord": "peach",
       "combinedWord": "peaches",
       "visualSegmentation": "peach + es → peaches",
-      "distractorWords": ["pieces", "patches"],
+      "distractorWords": [
+        "patch",
+        "porch"
+      ],
       "explanation": "'-es' makes words ending in ch plural: peaches means more than one peach!",
       "fruitType": "peach"
     },
@@ -323,7 +405,10 @@
       "baseWord": "jump",
       "combinedWord": "jumped",
       "visualSegmentation": "jump + ed → jumped",
-      "distractorWords": ["jumper", "jumping"],
+      "distractorWords": [
+        "jumper",
+        "jolt"
+      ],
       "explanation": "'-ed' shows past tense: jumped means jumped in the past!",
       "fruitType": "watermelon"
     },
@@ -334,7 +419,10 @@
       "baseWord": "walk",
       "combinedWord": "walked",
       "visualSegmentation": "walk + ed → walked",
-      "distractorWords": ["walker", "walking"],
+      "distractorWords": [
+        "walker",
+        "wall"
+      ],
       "explanation": "'-ed' shows past tense: walked means moved on foot earlier!",
       "fruitType": "cherry"
     },
@@ -345,7 +433,10 @@
       "baseWord": "help",
       "combinedWord": "helped",
       "visualSegmentation": "help + ed → helped",
-      "distractorWords": ["helper", "helping"],
+      "distractorWords": [
+        "helper",
+        "helm"
+      ],
       "explanation": "'-ed' shows past tense: helped means gave assistance!",
       "fruitType": "grape"
     },
@@ -356,7 +447,10 @@
       "baseWord": "land",
       "combinedWord": "landed",
       "visualSegmentation": "land + ed → landed",
-      "distractorWords": ["leader", "landing"],
+      "distractorWords": [
+        "leader",
+        "lamp"
+      ],
       "explanation": "'-ed' shows past tense: landed means arrived on ground!",
       "fruitType": "apple"
     },
@@ -367,7 +461,10 @@
       "baseWord": "read",
       "combinedWord": "reading",
       "visualSegmentation": "read + ing → reading",
-      "distractorWords": ["reader", "readed"],
+      "distractorWords": [
+        "reader",
+        "ready"
+      ],
       "explanation": "'-ing' shows action happening now: reading means reading right now!",
       "fruitType": "blueberry"
     },
@@ -378,7 +475,10 @@
       "baseWord": "sing",
       "combinedWord": "singing",
       "visualSegmentation": "sing + ing → singing",
-      "distractorWords": ["singer", "single"],
+      "distractorWords": [
+        "singer",
+        "song"
+      ],
       "explanation": "'-ing' shows action happening now: singing means making music now!",
       "fruitType": "orange"
     },
@@ -389,7 +489,10 @@
       "baseWord": "sleep",
       "combinedWord": "sleeping",
       "visualSegmentation": "sleep + ing → sleeping",
-      "distractorWords": ["sleeper", "sleepy"],
+      "distractorWords": [
+        "sleeper",
+        "sleepy"
+      ],
       "explanation": "'-ing' shows action happening now: sleeping means resting now!",
       "fruitType": "plum"
     },
@@ -400,7 +503,10 @@
       "baseWord": "swim",
       "combinedWord": "swimming",
       "visualSegmentation": "swim + ing → swimming",
-      "distractorWords": ["swimmer", "swimmed"],
+      "distractorWords": [
+        "swimmer",
+        "swift"
+      ],
       "explanation": "'-ing' shows action happening now: swimming means moving in water!",
       "fruitType": "watermelon"
     },
@@ -411,7 +517,10 @@
       "baseWord": "teach",
       "combinedWord": "teacher",
       "visualSegmentation": "teach + er → teacher",
-      "distractorWords": ["teaching", "teached"],
+      "distractorWords": [
+        "teaching",
+        "team"
+      ],
       "explanation": "'-er' means one who: a teacher is one who teaches!",
       "fruitType": "apple"
     },
@@ -422,7 +531,10 @@
       "baseWord": "run",
       "combinedWord": "runner",
       "visualSegmentation": "run + er → runner",
-      "distractorWords": ["running", "runned"],
+      "distractorWords": [
+        "running",
+        "rug"
+      ],
       "explanation": "'-er' means one who: a runner is one who runs!",
       "fruitType": "banana"
     },
@@ -433,7 +545,10 @@
       "baseWord": "fast",
       "combinedWord": "faster",
       "visualSegmentation": "fast + er → faster",
-      "distractorWords": ["fastest", "fasting"],
+      "distractorWords": [
+        "fact",
+        "farm"
+      ],
       "explanation": "'-er' means more: faster means more fast than another!",
       "fruitType": "lemon"
     },
@@ -444,7 +559,10 @@
       "baseWord": "tall",
       "combinedWord": "taller",
       "visualSegmentation": "tall + er → taller",
-      "distractorWords": ["tallest", "telling"],
+      "distractorWords": [
+        "talk",
+        "tail"
+      ],
       "explanation": "'-er' means more: taller means of greater height!",
       "fruitType": "kiwi"
     },
@@ -455,7 +573,10 @@
       "baseWord": "cold",
       "combinedWord": "coldest",
       "visualSegmentation": "cold + est → coldest",
-      "distractorWords": ["colder", "coldly"],
+      "distractorWords": [
+        "coat",
+        "colt"
+      ],
       "explanation": "'-est' means most: coldest means having the most cold!",
       "fruitType": "blueberry"
     },
@@ -466,7 +587,10 @@
       "baseWord": "bright",
       "combinedWord": "brightest",
       "visualSegmentation": "bright + est → brightest",
-      "distractorWords": ["brighter", "brightly"],
+      "distractorWords": [
+        "brick",
+        "brush"
+      ],
       "explanation": "'-est' means most: brightest means with the most light!",
       "fruitType": "lemon"
     },
@@ -477,7 +601,10 @@
       "baseWord": "small",
       "combinedWord": "smallest",
       "visualSegmentation": "small + est → smallest",
-      "distractorWords": ["smaller", "smart"],
+      "distractorWords": [
+        "smart",
+        "smile"
+      ],
       "explanation": "'-est' means most: smallest means tiny beyond all others!",
       "fruitType": "cherry"
     },
@@ -488,7 +615,10 @@
       "baseWord": "long",
       "combinedWord": "longest",
       "visualSegmentation": "long + est → longest",
-      "distractorWords": ["longer", "longing"],
+      "distractorWords": [
+        "lock",
+        "loaf"
+      ],
       "explanation": "'-est' means most: longest means of greatest length!",
       "fruitType": "grape"
     },
@@ -499,7 +629,10 @@
       "baseWord": "care",
       "combinedWord": "careful",
       "visualSegmentation": "care + ful → careful",
-      "distractorWords": ["careless", "caring"],
+      "distractorWords": [
+        "caring",
+        "cart"
+      ],
       "explanation": "'-ful' means full of: careful means full of care!",
       "fruitType": "strawberry"
     },
@@ -510,7 +643,10 @@
       "baseWord": "hope",
       "combinedWord": "hopeful",
       "visualSegmentation": "hope + ful → hopeful",
-      "distractorWords": ["hopeless", "hoping"],
+      "distractorWords": [
+        "hoping",
+        "horn"
+      ],
       "explanation": "'-ful' means full of: hopeful means full of hope!",
       "fruitType": "peach"
     },
@@ -521,7 +657,10 @@
       "baseWord": "color",
       "combinedWord": "colorful",
       "visualSegmentation": "color + ful → colorful",
-      "distractorWords": ["colorless", "coloring"],
+      "distractorWords": [
+        "coloring",
+        "coin"
+      ],
       "explanation": "'-ful' means full of: colorful means full of colors!",
       "fruitType": "orange"
     },
@@ -532,7 +671,10 @@
       "baseWord": "peace",
       "combinedWord": "peaceful",
       "visualSegmentation": "peace + ful → peaceful",
-      "distractorWords": ["peaceless", "piercing"],
+      "distractorWords": [
+        "peach",
+        "pearl"
+      ],
       "explanation": "'-ful' means full of: peaceful means calm and tranquil!",
       "fruitType": "plum"
     },
@@ -543,7 +685,10 @@
       "baseWord": "fear",
       "combinedWord": "fearless",
       "visualSegmentation": "fear + less → fearless",
-      "distractorWords": ["fearful", "fearing"],
+      "distractorWords": [
+        "fearing",
+        "feast"
+      ],
       "explanation": "'-less' means without: fearless means without fear!",
       "fruitType": "apple"
     },
@@ -554,7 +699,10 @@
       "baseWord": "end",
       "combinedWord": "endless",
       "visualSegmentation": "end + less → endless",
-      "distractorWords": ["ending", "ended"],
+      "distractorWords": [
+        "ending",
+        "edge"
+      ],
       "explanation": "'-less' means without: endless means going on without end!",
       "fruitType": "watermelon"
     },
@@ -565,7 +713,10 @@
       "baseWord": "harm",
       "combinedWord": "harmless",
       "visualSegmentation": "harm + less → harmless",
-      "distractorWords": ["harmful", "harming"],
+      "distractorWords": [
+        "harming",
+        "harp"
+      ],
       "explanation": "'-less' means without: harmless means without harm!",
       "fruitType": "banana"
     },
@@ -576,7 +727,10 @@
       "baseWord": "tire",
       "combinedWord": "tireless",
       "visualSegmentation": "tire + less → tireless",
-      "distractorWords": ["tiring", "tired"],
+      "distractorWords": [
+        "tiring",
+        "tide"
+      ],
       "explanation": "'-less' means without: tireless means working without stopping!",
       "fruitType": "kiwi"
     },
@@ -587,7 +741,10 @@
       "baseWord": "quick",
       "combinedWord": "quickly",
       "visualSegmentation": "quick + ly → quickly",
-      "distractorWords": ["quicker", "quickest"],
+      "distractorWords": [
+        "quack",
+        "quilt"
+      ],
       "explanation": "'-ly' tells how: quickly means in a fast way!",
       "fruitType": "lemon"
     },
@@ -598,7 +755,10 @@
       "baseWord": "slow",
       "combinedWord": "slowly",
       "visualSegmentation": "slow + ly → slowly",
-      "distractorWords": ["slower", "slowest"],
+      "distractorWords": [
+        "snow",
+        "slot"
+      ],
       "explanation": "'-ly' tells how: slowly means in a gentle, unhurried way!",
       "fruitType": "grape"
     },
@@ -609,7 +769,10 @@
       "baseWord": "loud",
       "combinedWord": "loudly",
       "visualSegmentation": "loud + ly → loudly",
-      "distractorWords": ["louder", "loudest"],
+      "distractorWords": [
+        "load",
+        "loaf"
+      ],
       "explanation": "'-ly' tells how: loudly means with a strong voice!",
       "fruitType": "cherry"
     },
@@ -620,7 +783,10 @@
       "baseWord": "kind",
       "combinedWord": "kindly",
       "visualSegmentation": "kind + ly → kindly",
-      "distractorWords": ["kinder", "kindness"],
+      "distractorWords": [
+        "king",
+        "kite"
+      ],
       "explanation": "'-ly' tells how: kindly means in a gentle, helpful way!",
       "fruitType": "peach"
     }

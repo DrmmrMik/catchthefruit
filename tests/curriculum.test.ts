@@ -462,20 +462,130 @@ describe('Milestone 2 Curriculum & Zod Schema Validation', () => {
       }
     });
 
-    it('guarantees 100% exact arithmetic and unique options across Grade 2 and Grade 3 Math', () => {
+    it('guarantees zero ambiguous or target-affix-colliding distractors across Grade 2 & Grade 3 Morphology', () => {
+      const g2L3Suffixes = ['s', 'es', 'ed', 'ing'];
+      const g2L4Suffixes = ['er', 'est', 'ful', 'less', 'ly'];
+      const g2L3Affixes = new Set(['-s / -es', '-ed', '-ing']);
+      const g2L4Affixes = new Set(['-er', '-est', '-ful', '-less', '-ly']);
+
+      for (const grade of ['grade2', 'grade3'] as const) {
+        const morph = service.getMasterCurriculum(grade).morphology;
+        for (const item of morph.items) {
+          expect(item.distractorWords).not.toContain(item.combinedWord);
+          expect(new Set(item.distractorWords).size).toBe(item.distractorWords.length);
+
+          // visualSegmentation right-hand side must match combinedWord exactly
+          const rhs = item.visualSegmentation.split('→')[1]?.trim();
+          expect(rhs, `Segmentation mismatch on ${item.id}`).toBe(item.combinedWord);
+
+          for (const d of item.distractorWords) {
+            const lower = d.toLowerCase();
+            // Prefix items: distractor must not start with the item's own prefix
+            if (item.affix.endsWith('-')) {
+              const prefix = item.affix.slice(0, -1).toLowerCase();
+              expect(
+                lower.startsWith(prefix),
+                `Ambiguous morphology distractor "${d}" on ${item.id} starts with prefix "${prefix}"`
+              ).toBe(false);
+            }
+            // Suffix items: distractor must not end with the item's own suffix
+            if (item.affix.startsWith('-')) {
+              const suffixes = item.affix
+                .split('/')
+                .map((s) => s.trim().replace(/^-/, '').toLowerCase());
+              for (const suf of suffixes) {
+                expect(
+                  lower.endsWith(suf),
+                  `Ambiguous morphology distractor "${d}" on ${item.id} ends with suffix "${suf}"`
+                ).toBe(false);
+              }
+            }
+            // Grade 2 Level 3 & Level 4 mixed-suffix levels: no distractor may carry any target suffix of that level
+            if (grade === 'grade2' && g2L3Affixes.has(item.affix)) {
+              for (const suf of g2L3Suffixes) {
+                expect(
+                  lower.endsWith(suf),
+                  `Level 3 suffix collision: "${d}" on ${item.id} ends with "-${suf}"`
+                ).toBe(false);
+              }
+            }
+            if (grade === 'grade2' && g2L4Affixes.has(item.affix)) {
+              for (const suf of g2L4Suffixes) {
+                expect(
+                  lower.endsWith(suf),
+                  `Level 4 suffix collision: "${d}" on ${item.id} ends with "-${suf}"`
+                ).toBe(false);
+              }
+            }
+          }
+        }
+      }
+    });
+
+    it('guarantees zero ambiguous or conflicting options across Grade 2 & Grade 3 Vocabulary', () => {
+      for (const grade of ['grade2', 'grade3'] as const) {
+        const vocab = service.getMasterCurriculum(grade).vocabulary;
+        // Build known synonym/antonym sets per targetWord to ensure no valid match appears as a distractor
+        const validMatchesByKey = new Map<string, Set<string>>();
+        for (const item of vocab.items) {
+          const key = `${item.relationship}:${item.targetWord.toLowerCase()}`;
+          if (!validMatchesByKey.has(key)) validMatchesByKey.set(key, new Set());
+          validMatchesByKey.get(key)!.add(item.matchWord.toLowerCase());
+        }
+
+        for (const item of vocab.items) {
+          const matchLower = item.matchWord.toLowerCase();
+          const targetLower = item.targetWord.toLowerCase();
+          const lowerDists = item.distractorWords.map((d) => d.toLowerCase());
+
+          expect(lowerDists).not.toContain(matchLower);
+          expect(lowerDists).not.toContain(targetLower);
+          expect(new Set(lowerDists).size).toBe(lowerDists.length);
+
+          const key = `${item.relationship}:${targetLower}`;
+          const knownValid = validMatchesByKey.get(key) ?? new Set();
+          for (const d of lowerDists) {
+            expect(
+              knownValid.has(d),
+              `Ambiguous vocab distractor "${d}" on ${item.id} is also a valid ${item.relationship} for "${item.targetWord}"`
+            ).toBe(false);
+          }
+        }
+      }
+    });
+
+    it('guarantees 100% exact arithmetic, skip counting, and rounding across Grade 2 and Grade 3 Math', () => {
       for (const grade of ['grade2', 'grade3'] as const) {
         const math = service.getMasterCurriculum(grade).math;
         for (const item of math.items) {
           expect(item.distractorResults).not.toContain(item.result);
           expect(new Set(item.distractorResults).size).toBe(item.distractorResults.length);
 
-          const match = item.prompt.match(/(\d+)\s*([+\-×÷])\s*(\d+)/);
-          if (match) {
-            const a = Number(match[1]);
-            const op = match[2];
-            const b = Number(match[3]);
+          const arithMatch = item.prompt.match(/(\d+)\s*([+\-×÷])\s*(\d+)/);
+          if (arithMatch) {
+            const a = Number(arithMatch[1]);
+            const op = arithMatch[2];
+            const b = Number(arithMatch[3]);
             const expected = op === '+' ? a + b : op === '-' ? a - b : op === '×' ? a * b : a / b;
             expect(item.result, `Wrong math result on ${item.id}: ${item.prompt}`).toBe(expected);
+          }
+
+          const skipMatch = item.prompt.match(/Skip count by (\d+):\s*([\d,\s]+),\s*\[\s*\?\s*\]/);
+          if (skipMatch) {
+            const step = Number(skipMatch[1]);
+            const nums = skipMatch[2]!.split(',').map((n) => Number(n.trim()));
+            for (let i = 1; i < nums.length; i++) {
+              expect(nums[i]! - nums[i - 1]!, `Inconsistent skip sequence on ${item.id}`).toBe(step);
+            }
+            expect(item.result, `Wrong skip-count answer on ${item.id}`).toBe(nums[nums.length - 1]! + step);
+          }
+
+          const roundMatch = item.prompt.match(/Round (\d+) to nearest (\d+)/);
+          if (roundMatch) {
+            const value = Number(roundMatch[1]);
+            const base = Number(roundMatch[2]);
+            const expected = Math.round(value / base) * base;
+            expect(item.result, `Wrong rounding answer on ${item.id}: ${item.prompt}`).toBe(expected);
           }
         }
       }
