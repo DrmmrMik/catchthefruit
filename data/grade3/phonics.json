@@ -13,7 +13,12 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "single_rule",
-      "targetPatterns": ["oi", "oy", "ou", "ow"],
+      "targetPatterns": [
+        "oi",
+        "oy",
+        "ou",
+        "ow"
+      ],
       "prompt": "Catch words with diphthongs 'oi', 'oy', 'ou', or 'ow'!",
       "spokenPrompt": "Catch words with vowel diphthongs like coin, royal, cloud, or crown!"
     },
@@ -27,7 +32,12 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "discrimination",
-      "targetPatterns": ["kn", "wr", "mb", "gn"],
+      "targetPatterns": [
+        "kn",
+        "wr",
+        "mb",
+        "gn"
+      ],
       "prompt": "Catch words with silent letters (kn, wr, mb, gn)!",
       "spokenPrompt": "Catch words with silent letters like knight, write, climb, or gnome!"
     },
@@ -41,7 +51,10 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "discrimination",
-      "targetPatterns": ["soft_c", "soft_g"],
+      "targetPatterns": [
+        "soft_c",
+        "soft_g"
+      ],
       "prompt": "Catch words with soft C (/s/) or soft G (/j/)!",
       "spokenPrompt": "Catch words with soft C like city or soft G like giant!"
     },
@@ -55,7 +68,10 @@
       "itemsRequired": 10,
       "masteryAccuracyThreshold": 0.85,
       "scaffoldStage": "mixed_patterns",
-      "targetPatterns": ["cle_syllable", "open_syllable"],
+      "targetPatterns": [
+        "cle_syllable",
+        "open_syllable"
+      ],
       "prompt": "Catch multisyllable words with C+le or open syllables!",
       "spokenPrompt": "Catch two-syllable words like castle, riddle, tiger, or robot!"
     },
@@ -74,28 +90,285 @@
     }
   ],
   "items": [
-    { "id": "g3_ph_coin", "pattern": "diphthong", "ruleName": "oi", "sound": "/oi/", "word": "coin", "sentence": "Penelope earned a shiny gold coin.", "distractorWords": ["cone", "cane"], "explanation": "'oi' in coin glides together to say /oi/.", "fruitType": "apple" },
-    { "id": "g3_ph_point", "pattern": "diphthong", "ruleName": "oi", "sound": "/oi/", "word": "point", "sentence": "Point to the castle tower.", "distractorWords": ["paint", "pant"], "explanation": "'oi' in point makes the /oi/ diphthong sound.", "fruitType": "orange" },
-    { "id": "g3_ph_royal", "pattern": "diphthong", "ruleName": "oy", "sound": "/oi/", "word": "royal", "sentence": "The royal orchard is in bloom.", "distractorWords": ["rail", "real"], "explanation": "'oy' in royal makes the /oi/ sound.", "fruitType": "grape" },
-    { "id": "g3_ph_voyage", "pattern": "diphthong", "ruleName": "oy", "sound": "/oi/", "word": "voyage", "sentence": "They set off on a grand voyage.", "distractorWords": ["village", "vague"], "explanation": "'oy' in voyage makes the /oi/ sound.", "fruitType": "banana" },
-    { "id": "g3_ph_cloud", "pattern": "diphthong", "ruleName": "ou", "sound": "/ou/", "word": "cloud", "sentence": "A fluffy cloud drifted overhead.", "distractorWords": ["clod", "clap"], "explanation": "'ou' in cloud glides to say /ou/.", "fruitType": "blueberry" },
-    { "id": "g3_ph_crown", "pattern": "diphthong", "ruleName": "ow", "sound": "/ou/", "word": "crown", "sentence": "She adjusted her golden crown.", "distractorWords": ["crane", "crop"], "explanation": "'ow' in crown says /ou/.", "fruitType": "strawberry" },
-
-    { "id": "g3_ph_knight", "pattern": "silent_letters", "ruleName": "kn", "sound": "/n/", "word": "knight", "sentence": "The brave knight guarded the gate.", "distractorWords": ["kite", "kind"], "explanation": "In 'kn', the k is silent so knight starts with /n/.", "fruitType": "watermelon" },
-    { "id": "g3_ph_know", "pattern": "silent_letters", "ruleName": "kn", "sound": "/n/", "word": "know", "sentence": "I know how to decode tricky words.", "distractorWords": ["now", "snow"], "explanation": "In 'kn', the k is silent in know.", "fruitType": "peach" },
-    { "id": "g3_ph_write", "pattern": "silent_letters", "ruleName": "wr", "sound": "/r/", "word": "write", "sentence": "Write a story in your journal.", "distractorWords": ["white", "ripe"], "explanation": "In 'wr', the w is silent so write starts with /r/.", "fruitType": "cherry" },
-    { "id": "g3_ph_wrist", "pattern": "silent_letters", "ruleName": "wr", "sound": "/r/", "word": "wrist", "sentence": "She wore a ribbon on her wrist.", "distractorWords": ["rest", "west"], "explanation": "In 'wr', the w is silent in wrist.", "fruitType": "plum" },
-    { "id": "g3_ph_climb", "pattern": "silent_letters", "ruleName": "mb", "sound": "/m/", "word": "climb", "sentence": "Climb the orchard ladder carefully.", "distractorWords": ["clap", "club"], "explanation": "In 'mb' at the end of climb, the b is silent.", "fruitType": "kiwi" },
-    { "id": "g3_ph_gnome", "pattern": "silent_letters", "ruleName": "gn", "sound": "/n/", "word": "gnome", "sentence": "A tiny garden gnome sat by the roses.", "distractorWords": ["home", "game"], "explanation": "In 'gn', the g is silent so gnome starts with /n/.", "fruitType": "lemon" },
-
-    { "id": "g3_ph_city", "pattern": "soft_cg", "ruleName": "soft_c", "sound": "/s/", "word": "city", "sentence": "The city library has thousands of books.", "distractorWords": ["cat", "camp"], "explanation": "C before i says soft /s/ in city.", "fruitType": "apple" },
-    { "id": "g3_ph_circle", "pattern": "soft_cg", "ruleName": "soft_c", "sound": "/s/", "word": "circle", "sentence": "Draw a neat circle around the word.", "distractorWords": ["corn", "card"], "explanation": "C before i says soft /s/ in circle.", "fruitType": "orange" },
-    { "id": "g3_ph_giant", "pattern": "soft_cg", "ruleName": "soft_g", "sound": "/j/", "word": "giant", "sentence": "A giant oak tree shades the courtyard.", "distractorWords": ["gate", "gold"], "explanation": "G before i says soft /j/ in giant.", "fruitType": "grape" },
-    { "id": "g3_ph_gentle", "pattern": "soft_cg", "ruleName": "soft_g", "sound": "/j/", "word": "gentle", "sentence": "A gentle breeze blew through the trees.", "distractorWords": ["garden", "goat"], "explanation": "G before e says soft /j/ in gentle.", "fruitType": "strawberry" },
-
-    { "id": "g3_ph_castle", "pattern": "multisyllable", "ruleName": "cle_syllable", "sound": "/əl/", "word": "castle", "sentence": "Welcome to Princess Penelope's castle.", "distractorWords": ["cast", "cat"], "explanation": "cas-tle ends with a consonant-le syllable.", "fruitType": "watermelon" },
-    { "id": "g3_ph_riddle", "pattern": "multisyllable", "ruleName": "cle_syllable", "sound": "/əl/", "word": "riddle", "sentence": "Can you solve this clever riddle?", "distractorWords": ["rid", "red"], "explanation": "rid-dle ends with a consonant-le syllable.", "fruitType": "blueberry" },
-    { "id": "g3_ph_tiger", "pattern": "multisyllable", "ruleName": "open_syllable", "sound": "/ī/", "word": "tiger", "sentence": "The tiger prowled through the grass.", "distractorWords": ["tin", "tag"], "explanation": "ti-ger starts with an open syllable giving long /ī/.", "fruitType": "peach" },
-    { "id": "g3_ph_robot", "pattern": "multisyllable", "ruleName": "open_syllable", "sound": "/ō/", "word": "robot", "sentence": "She built a helpful library robot.", "distractorWords": ["rob", "rot"], "explanation": "ro-bot starts with an open syllable giving long /ō/.", "fruitType": "cherry" }
+    {
+      "id": "g3_ph_coin",
+      "pattern": "diphthong",
+      "ruleName": "oi",
+      "sound": "/oi/",
+      "word": "coin",
+      "sentence": "Penelope earned a shiny gold coin.",
+      "distractorWords": [
+        "cone",
+        "cane"
+      ],
+      "explanation": "'oi' in coin glides together to say /oi/.",
+      "fruitType": "apple"
+    },
+    {
+      "id": "g3_ph_point",
+      "pattern": "diphthong",
+      "ruleName": "oi",
+      "sound": "/oi/",
+      "word": "point",
+      "sentence": "Point to the castle tower.",
+      "distractorWords": [
+        "pant",
+        "pin"
+      ],
+      "explanation": "'oi' in point makes the /oi/ diphthong sound.",
+      "fruitType": "orange"
+    },
+    {
+      "id": "g3_ph_royal",
+      "pattern": "diphthong",
+      "ruleName": "oy",
+      "sound": "/oi/",
+      "word": "royal",
+      "sentence": "The royal orchard is in bloom.",
+      "distractorWords": [
+        "rag",
+        "rib"
+      ],
+      "explanation": "'oy' in royal makes the /oi/ sound.",
+      "fruitType": "grape"
+    },
+    {
+      "id": "g3_ph_voyage",
+      "pattern": "diphthong",
+      "ruleName": "oy",
+      "sound": "/oi/",
+      "word": "voyage",
+      "sentence": "They set off on a grand voyage.",
+      "distractorWords": [
+        "van",
+        "vet"
+      ],
+      "explanation": "'oy' in voyage makes the /oi/ sound.",
+      "fruitType": "banana"
+    },
+    {
+      "id": "g3_ph_cloud",
+      "pattern": "diphthong",
+      "ruleName": "ou",
+      "sound": "/ou/",
+      "word": "cloud",
+      "sentence": "A fluffy cloud drifted overhead.",
+      "distractorWords": [
+        "clod",
+        "clap"
+      ],
+      "explanation": "'ou' in cloud glides to say /ou/.",
+      "fruitType": "blueberry"
+    },
+    {
+      "id": "g3_ph_crown",
+      "pattern": "diphthong",
+      "ruleName": "ow",
+      "sound": "/ou/",
+      "word": "crown",
+      "sentence": "She adjusted her golden crown.",
+      "distractorWords": [
+        "crane",
+        "crop"
+      ],
+      "explanation": "'ow' in crown says /ou/.",
+      "fruitType": "strawberry"
+    },
+    {
+      "id": "g3_ph_knight",
+      "pattern": "silent_letters",
+      "ruleName": "kn",
+      "sound": "/n/",
+      "word": "knight",
+      "sentence": "The brave knight guarded the gate.",
+      "distractorWords": [
+        "kite",
+        "kind"
+      ],
+      "explanation": "In 'kn', the k is silent so knight starts with /n/.",
+      "fruitType": "watermelon"
+    },
+    {
+      "id": "g3_ph_know",
+      "pattern": "silent_letters",
+      "ruleName": "kn",
+      "sound": "/n/",
+      "word": "know",
+      "sentence": "I know how to decode tricky words.",
+      "distractorWords": [
+        "not",
+        "nod"
+      ],
+      "explanation": "In 'kn', the k is silent in know.",
+      "fruitType": "peach"
+    },
+    {
+      "id": "g3_ph_write",
+      "pattern": "silent_letters",
+      "ruleName": "wr",
+      "sound": "/r/",
+      "word": "write",
+      "sentence": "Write a story in your journal.",
+      "distractorWords": [
+        "white",
+        "ripe"
+      ],
+      "explanation": "In 'wr', the w is silent so write starts with /r/.",
+      "fruitType": "cherry"
+    },
+    {
+      "id": "g3_ph_wrist",
+      "pattern": "silent_letters",
+      "ruleName": "wr",
+      "sound": "/r/",
+      "word": "wrist",
+      "sentence": "She wore a ribbon on her wrist.",
+      "distractorWords": [
+        "rest",
+        "west"
+      ],
+      "explanation": "In 'wr', the w is silent in wrist.",
+      "fruitType": "plum"
+    },
+    {
+      "id": "g3_ph_climb",
+      "pattern": "silent_letters",
+      "ruleName": "mb",
+      "sound": "/m/",
+      "word": "climb",
+      "sentence": "Climb the orchard ladder carefully.",
+      "distractorWords": [
+        "clap",
+        "club"
+      ],
+      "explanation": "In 'mb' at the end of climb, the b is silent.",
+      "fruitType": "kiwi"
+    },
+    {
+      "id": "g3_ph_gnome",
+      "pattern": "silent_letters",
+      "ruleName": "gn",
+      "sound": "/n/",
+      "word": "gnome",
+      "sentence": "A tiny garden gnome sat by the roses.",
+      "distractorWords": [
+        "home",
+        "game"
+      ],
+      "explanation": "In 'gn', the g is silent so gnome starts with /n/.",
+      "fruitType": "lemon"
+    },
+    {
+      "id": "g3_ph_city",
+      "pattern": "soft_cg",
+      "ruleName": "soft_c",
+      "sound": "/s/",
+      "word": "city",
+      "sentence": "The city library has thousands of books.",
+      "distractorWords": [
+        "cat",
+        "camp"
+      ],
+      "explanation": "C before i says soft /s/ in city.",
+      "fruitType": "apple"
+    },
+    {
+      "id": "g3_ph_circle",
+      "pattern": "soft_cg",
+      "ruleName": "soft_c",
+      "sound": "/s/",
+      "word": "circle",
+      "sentence": "Draw a neat circle around the word.",
+      "distractorWords": [
+        "corn",
+        "card"
+      ],
+      "explanation": "C before i says soft /s/ in circle.",
+      "fruitType": "orange"
+    },
+    {
+      "id": "g3_ph_giant",
+      "pattern": "soft_cg",
+      "ruleName": "soft_g",
+      "sound": "/j/",
+      "word": "giant",
+      "sentence": "A giant oak tree shades the courtyard.",
+      "distractorWords": [
+        "gate",
+        "gold"
+      ],
+      "explanation": "G before i says soft /j/ in giant.",
+      "fruitType": "grape"
+    },
+    {
+      "id": "g3_ph_gentle",
+      "pattern": "soft_cg",
+      "ruleName": "soft_g",
+      "sound": "/j/",
+      "word": "gentle",
+      "sentence": "A gentle breeze blew through the trees.",
+      "distractorWords": [
+        "gum",
+        "gap"
+      ],
+      "explanation": "G before e says soft /j/ in gentle.",
+      "fruitType": "strawberry"
+    },
+    {
+      "id": "g3_ph_castle",
+      "pattern": "multisyllable",
+      "ruleName": "cle_syllable",
+      "sound": "/əl/",
+      "word": "castle",
+      "sentence": "Welcome to Princess Penelope's castle.",
+      "distractorWords": [
+        "cast",
+        "cat"
+      ],
+      "explanation": "cas-tle ends with a consonant-le syllable.",
+      "fruitType": "watermelon"
+    },
+    {
+      "id": "g3_ph_riddle",
+      "pattern": "multisyllable",
+      "ruleName": "cle_syllable",
+      "sound": "/əl/",
+      "word": "riddle",
+      "sentence": "Can you solve this clever riddle?",
+      "distractorWords": [
+        "rid",
+        "red"
+      ],
+      "explanation": "rid-dle ends with a consonant-le syllable.",
+      "fruitType": "blueberry"
+    },
+    {
+      "id": "g3_ph_tiger",
+      "pattern": "multisyllable",
+      "ruleName": "open_syllable",
+      "sound": "/ī/",
+      "word": "tiger",
+      "sentence": "The tiger prowled through the grass.",
+      "distractorWords": [
+        "tin",
+        "tag"
+      ],
+      "explanation": "ti-ger starts with an open syllable giving long /ī/.",
+      "fruitType": "peach"
+    },
+    {
+      "id": "g3_ph_robot",
+      "pattern": "multisyllable",
+      "ruleName": "open_syllable",
+      "sound": "/ō/",
+      "word": "robot",
+      "sentence": "She built a helpful library robot.",
+      "distractorWords": [
+        "rob",
+        "rot"
+      ],
+      "explanation": "ro-bot starts with an open syllable giving long /ō/.",
+      "fruitType": "cherry"
+    }
   ]
 }

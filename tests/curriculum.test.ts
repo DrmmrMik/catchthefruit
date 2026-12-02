@@ -398,4 +398,105 @@ describe('Milestone 2 Curriculum & Zod Schema Validation', () => {
       expect(curriculumService.getMasterCurriculum().version).toBe('1.0.0');
     });
   });
+
+  describe('Strict Answer-Set Accuracy & Unambiguous-Distractor Gate (Grade 2 & Grade 3)', () => {
+    const service = new CurriculumService();
+    const ALL_G2_TARGET_PATTERNS = [
+      'ai', 'ay', 'ee', 'ea', 'ie', 'oa', 'oe', 'ui', 'ue',
+      'ar', 'er', 'ir', 'or', 'ur', 'oi', 'oy', 'ou', 'ow', 'oo'
+    ];
+    const EA_LONG_WORDS = new Set(['beach', 'teach', 'leaf', 'dream', 'clean', 'peach']);
+    const EA_SHORT_WORDS = new Set(['bread', 'head', 'thread', 'sweat', 'spread', 'heavy']);
+
+    it('guarantees zero ambiguous distractors across every Grade 2 Phonics item and level', () => {
+      const phonics = service.getMasterCurriculum('grade2').phonics;
+      for (const item of phonics.items) {
+        expect(item.distractorWords).not.toContain(item.word);
+        expect(new Set(item.distractorWords).size).toBe(item.distractorWords.length);
+
+        if (item.ruleName === 'ea_long_e') {
+          expect(EA_LONG_WORDS.has(item.word), `Expected long /ē/ word: ${item.word}`).toBe(true);
+          for (const d of item.distractorWords) {
+            expect(EA_SHORT_WORDS.has(d), `ea_long_e distractor "${d}" for "${item.word}" must be a short /ĕ/ word`).toBe(true);
+          }
+        } else if (item.ruleName === 'ea_short_e') {
+          expect(EA_SHORT_WORDS.has(item.word), `Expected short /ĕ/ word: ${item.word}`).toBe(true);
+          for (const d of item.distractorWords) {
+            expect(EA_LONG_WORDS.has(d), `ea_short_e distractor "${d}" for "${item.word}" must be a long /ē/ word`).toBe(true);
+          }
+        } else {
+          for (const d of item.distractorWords) {
+            const lower = d.toLowerCase();
+            for (const pat of ALL_G2_TARGET_PATTERNS) {
+              expect(
+                lower.includes(pat),
+                `Ambiguous distractor "${d}" on ${item.id} (target="${item.word}") contains pattern "${pat}"`
+              ).toBe(false);
+            }
+          }
+        }
+      }
+    });
+
+    it('guarantees zero ambiguous distractors across every Grade 3 Phonics item', () => {
+      const phonics = service.getMasterCurriculum('grade3').phonics;
+      const forbiddenDiphthongs = ['oi', 'oy', 'ou', 'ow'];
+      const forbiddenSilent = ['kn', 'wr', 'mb', 'gn'];
+
+      for (const item of phonics.items) {
+        expect(item.distractorWords).not.toContain(item.word);
+        expect(new Set(item.distractorWords).size).toBe(item.distractorWords.length);
+
+        for (const d of item.distractorWords) {
+          const lower = d.toLowerCase();
+          for (const pat of [...forbiddenDiphthongs, ...forbiddenSilent]) {
+            expect(
+              lower.includes(pat),
+              `Ambiguous Grade 3 distractor "${d}" on ${item.id} contains "${pat}"`
+            ).toBe(false);
+          }
+          if (item.ruleName === 'soft_c' || item.ruleName === 'soft_g') {
+            expect(/(?:ci|ce|cy|gi|ge|gy)/.test(lower), `Soft c/g distractor "${d}" on ${item.id} is ambiguous`).toBe(false);
+          }
+        }
+      }
+    });
+
+    it('guarantees 100% exact arithmetic and unique options across Grade 2 and Grade 3 Math', () => {
+      for (const grade of ['grade2', 'grade3'] as const) {
+        const math = service.getMasterCurriculum(grade).math;
+        for (const item of math.items) {
+          expect(item.distractorResults).not.toContain(item.result);
+          expect(new Set(item.distractorResults).size).toBe(item.distractorResults.length);
+
+          const match = item.prompt.match(/(\d+)\s*([+\-×÷])\s*(\d+)/);
+          if (match) {
+            const a = Number(match[1]);
+            const op = match[2];
+            const b = Number(match[3]);
+            const expected = op === '+' ? a + b : op === '-' ? a - b : op === '×' ? a * b : a / b;
+            expect(item.result, `Wrong math result on ${item.id}: ${item.prompt}`).toBe(expected);
+          }
+        }
+      }
+    });
+
+    it('guarantees strictly 1 correct option and 0 duplicate texts in every generated question across all topics & grades', () => {
+      for (const grade of ['grade2', 'grade3'] as const) {
+        service.setGrade(grade);
+        for (const topic of ['phonics', 'morphology', 'vocabulary', 'math'] as const) {
+          for (let lvl = 1; lvl <= 5; lvl++) {
+            const questions = service.generateQuestionSet(topic, lvl, 10);
+            for (const q of questions) {
+              const correctOpts = q.options.filter((o) => o.isCorrect);
+              expect(correctOpts.length, `${grade} ${topic} L${lvl} ${q.id} must have exactly 1 correct option`).toBe(1);
+              const texts = q.options.map((o) => o.text.toLowerCase());
+              expect(new Set(texts).size, `${grade} ${topic} L${lvl} ${q.id} has duplicate option texts: ${texts.join(', ')}`).toBe(texts.length);
+            }
+          }
+        }
+      }
+      service.setGrade('grade2');
+    });
+  });
 });
