@@ -213,7 +213,7 @@
       "word": "spray",
       "sentence": "The fountain began to spray sparkling water.",
       "distractorWords": [
-        "spry",
+        "spin",
         "spot"
       ],
       "explanation": "'spray' has vowel team 'ay' that says /ā/!",
@@ -410,7 +410,7 @@
       "sentence": "The green frog hopped into the pond.",
       "distractorWords": [
         "grin",
-        "gran"
+        "grip"
       ],
       "explanation": "'green' has vowel team 'ee' that says /ē/!",
       "fruitType": "kiwi"
@@ -423,7 +423,7 @@
       "word": "tree",
       "sentence": "Apples grow high up in the apple tree.",
       "distractorWords": [
-        "try",
+        "trim",
         "trip"
       ],
       "explanation": "'tree' has vowel team 'ee' that says /ē/!",
@@ -479,8 +479,8 @@
       "word": "piece",
       "sentence": "Would you like a piece of fruit pie?",
       "distractorWords": [
-        "pace",
-        "price"
+        "pack",
+        "pick"
       ],
       "explanation": "'piece' has vowel team 'ie' that says /ē/!",
       "fruitType": "peach"
@@ -493,8 +493,8 @@
       "word": "field",
       "sentence": "Horses ran across the wide grassy field.",
       "distractorWords": [
-        "fold",
-        "filled"
+        "fill",
+        "fell"
       ],
       "explanation": "'field' has vowel team 'ie' that says /ē/!",
       "fruitType": "watermelon"
@@ -536,7 +536,7 @@
       "sentence": "The yellow boat floated across the calm lake.",
       "distractorWords": [
         "bat",
-        "bite"
+        "bit"
       ],
       "explanation": "'boat' has vowel team 'oa' that says /ō/!",
       "fruitType": "banana"
