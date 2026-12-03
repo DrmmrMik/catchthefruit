@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GradeLevel, TopicType, CurriculumItem, OptionItem } from '../schema/curriculum.schema';
 import { curriculumService, CurriculumService } from '../services/curriculum.service';
-import { storageService, StorageService, isMasteryAchieved, calculateStars, isReducedMotionActive } from '../services/storage.service';
+import { storageService, isMasteryAchieved, calculateStars, isReducedMotionActive } from '../services/storage.service';
 import { audioService } from '../services/audio.service';
 import { HUD } from '../ui/HUD';
 import { TeachingCard } from '../ui/TeachingCard';
@@ -179,11 +179,8 @@ export class GameScene extends Phaser.Scene {
       onPause: () => this.togglePause()
     });
 
-    // Synchronize initial star rating, reduced motion preference, and spaced repetition from storage
+    // Synchronize reduced motion preference and spaced repetition from storage
     storageService.getProgress().then((progress) => {
-      const levelKey = StorageService.getLevelKey(this.topic, this.levelNumber, this.grade);
-      const levelStars = progress.stars[levelKey] ?? 0;
-      this.hud.updateStars(levelStars);
       this.reducedMotion = isReducedMotionActive(progress.settings?.reducedMotion);
       if (!this.reducedMotion) {
         const vp = getLogicalViewport(this);
@@ -673,13 +670,10 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Update HUD (stabilize live stars once >= 3 attempts to avoid jarring 3->0 flicker)
+    // Update HUD with live projected star pace across the full round
     this.hud.updateScore(this.score);
     this.hud.updateCombo(this.combo);
-    if (this.totalAttempts >= 3) {
-      const correctAccuracy = (this.correctAttempts / this.totalAttempts) * 100;
-      this.hud.updateStars(calculateStars(correctAccuracy));
-    }
+    this.updateLiveHudStars();
 
     // Explanatory Positive Feedback Flash Banner / Visual Morphological Segmentation
     const rawItem = curriculumService.getItemById(fruit.question.id);
@@ -714,11 +708,8 @@ export class GameScene extends Phaser.Scene {
       });
     }
 
-    // Stabilized live stars update (score is never deducted!)
-    if (this.totalAttempts >= 3) {
-      const incorrectAccuracy = (this.correctAttempts / this.totalAttempts) * 100;
-      this.hud.updateStars(calculateStars(incorrectAccuracy));
-    }
+    // Update live projected stars (score is never deducted!)
+    this.updateLiveHudStars();
 
     // Gentle fruit wobble (respecting reducedMotion)
     if (!this.reducedMotion && fruit.container && fruit.container.active) {
@@ -754,15 +745,27 @@ export class GameScene extends Phaser.Scene {
       this.totalAttempts++;
       this.combo = 0;
       this.hud.updateCombo(0);
-
-      if (this.totalAttempts >= 3) {
-        const accuracy = (this.correctAttempts / this.totalAttempts) * 100;
-        this.hud.updateStars(calculateStars(accuracy));
-      }
+      this.updateLiveHudStars();
 
       const reminder = `Missed: "${fruit.option.text}" (${fruit.question.subTopic})`;
       this.showFeedbackToast(reminder, '#b45309');
     }
+  }
+
+  /**
+   * Computes live HUD stars from projected full-round accuracy so missing a single
+   * early fruit steps smoothly from 3 -> 2 stars (matching end-of-round scoring)
+   * instead of crashing from 3 -> 0 stars mid-round.
+   */
+  private updateLiveHudStars(): void {
+    if (this.correctAttempts === 0) {
+      this.hud.updateStars(0);
+      return;
+    }
+    const totalQuestions = Math.max(this.totalAttempts, this.questions.length || 12);
+    const mistakes = Math.max(0, this.totalAttempts - this.correctAttempts);
+    const projectedAccuracy = ((totalQuestions - mistakes) / totalQuestions) * 100;
+    this.hud.updateStars(calculateStars(projectedAccuracy));
   }
 
   private triggerRemediation(fruit: ActiveFruit): void {
