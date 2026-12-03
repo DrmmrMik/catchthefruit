@@ -42,13 +42,23 @@ export const GameConfigSchema = z.object({
 
 export type GameConfig = z.infer<typeof GameConfigSchema>;
 
-// Verified Phaser 4 Game Configuration with Responsive RESIZE & Fixed-Timestep Arcade Physics
+import { getDeviceDpr } from './ui/layout';
+
+const INITIAL_DPR = getDeviceDpr();
+
+// Verified Phaser 4 Game Configuration with Native HiDPI Backbuffer & Fixed-Timestep Arcade Physics
 export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
-  width: typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 480,
-  height: typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 800,
+  width:
+    typeof window !== 'undefined' && window.innerWidth > 0
+      ? Math.round(window.innerWidth * INITIAL_DPR)
+      : 480,
+  height:
+    typeof window !== 'undefined' && window.innerHeight > 0
+      ? Math.round(window.innerHeight * INITIAL_DPR)
+      : 800,
   parent: 'game-container',
-  backgroundColor: '#e0f2fe',
+  backgroundColor: '#2c1810',
   render: {
     antialias: true,
     roundPixels: true
@@ -89,14 +99,42 @@ export function initApp(): void {
   if (!container) return;
 
   const boot = () => {
-    const w = container.clientWidth || window.innerWidth || 480;
-    const h = container.clientHeight || window.innerHeight || 800;
-    new CatchTheFruitGame({
+    const dpr = getDeviceDpr();
+    const cssW = Math.max(320, Math.round(container.clientWidth || window.innerWidth || 480));
+    const cssH = Math.max(320, Math.round(container.clientHeight || window.innerHeight || 800));
+
+    const game = new CatchTheFruitGame({
       ...gameConfig,
-      width: w,
-      height: h,
-      parent: container.id
+      width: Math.round(cssW * dpr),
+      height: Math.round(cssH * dpr),
+      parent: container.id,
+      scale: {
+        mode: Phaser.Scale.NONE,
+        zoom: 1 / dpr,
+        autoCenter: Phaser.Scale.NO_CENTER
+      }
     });
+
+    const syncViewport = () => {
+      if (!game || !game.scale) return;
+      const curDpr = getDeviceDpr();
+      const nextCssW = Math.max(320, Math.round(container.clientWidth || window.innerWidth || 480));
+      const nextCssH = Math.max(320, Math.round(container.clientHeight || window.innerHeight || 800));
+      const physW = Math.round(nextCssW * curDpr);
+      const physH = Math.round(nextCssH * curDpr);
+      if (game.scale.width !== physW || game.scale.height !== physH) {
+        game.scale.setZoom(1 / curDpr);
+        game.scale.resize(physW, physH);
+      }
+    };
+
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', () => {
+      window.setTimeout(syncViewport, 120);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewport);
+    }
   };
 
   if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {

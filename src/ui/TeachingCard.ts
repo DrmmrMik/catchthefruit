@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import { StorageService, storageService } from '../services/storage.service';
 import { IAudioSynthesizer, audioService } from '../services/audio.service';
-import { getViewportMetrics } from './layout';
+import { getLogicalViewport, getViewportMetrics } from './layout';
 import { THEME_COLORS, createCrispText, createPillButton, drawStoryCard } from './theme';
 
 export interface TeachingCardConfig {
@@ -71,8 +71,7 @@ export class TeachingCard extends Phaser.GameObjects.Container {
   }
 
   private buildUI(scene: Phaser.Scene): void {
-    const viewW = scene.cameras?.main?.width || 480;
-    const viewH = scene.cameras?.main?.height || 800;
+    const { width: viewW, height: viewH } = getLogicalViewport(scene);
     const metrics = getViewportMetrics(viewW, viewH);
     const { width, height, isLandscape, isCompactHeight } = metrics;
     const centerX = Math.round(width / 2);
@@ -158,7 +157,7 @@ export class TeachingCard extends Phaser.GameObjects.Container {
       this.add(
         createCrispText(scene, leftX, curY + 26, this.config.explanation, {
           fontSize: '16px',
-          color: '#0f172a',
+          color: '#24140c',
           align: 'center',
           wordWrap: { width: leftW - 32, useAdvancedWrap: true }
         }).setOrigin(0.5)
@@ -181,7 +180,7 @@ export class TeachingCard extends Phaser.GameObjects.Container {
         label: '🔊 Hear Rule',
         fillColor: 0xf1f5f9,
         borderColor: 0x94a3b8,
-        textColor: '#0f172a',
+        textColor: '#24140c',
         fontSize: '15px',
         onClick: () => this.speakExplanation()
       });
@@ -273,7 +272,7 @@ export class TeachingCard extends Phaser.GameObjects.Container {
       this.add(
         createCrispText(scene, centerX, currentY + 42, this.config.explanation, {
           fontSize: '17px',
-          color: '#0f172a',
+          color: '#24140c',
           align: 'center',
           wordWrap: { width: cardW - 52, useAdvancedWrap: true }
         }).setOrigin(0.5)
@@ -287,7 +286,7 @@ export class TeachingCard extends Phaser.GameObjects.Container {
         label: '🔊 Hear Rule',
         fillColor: 0xf1f5f9,
         borderColor: 0x94a3b8,
-        textColor: '#0f172a',
+        textColor: '#24140c',
         fontSize: '16px',
         onClick: () => this.speakExplanation()
       });

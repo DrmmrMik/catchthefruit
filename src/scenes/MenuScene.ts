@@ -5,13 +5,14 @@ import { audioService } from '../services/audio.service';
 import { curriculumService } from '../services/curriculum.service';
 import { decorationService } from '../services/decoration.service';
 import { UserProgress } from '../schema/progress.schema';
-import { fitCoverRect, getViewportMetrics } from '../ui/layout';
+import { applyHiDpiCamera, fitCoverRect, getLogicalViewport, getViewportMetrics } from '../ui/layout';
 import {
   THEME_COLORS,
   TOPIC_THEMES,
   createCrispIconButton,
   createCrispText,
   createPillButton,
+  drawOrchardTag,
   drawStoryCard
 } from '../ui/theme';
 
@@ -26,23 +27,23 @@ interface TopicOption {
 
 function getTopicsForGrade(grade: GradeLevel): TopicOption[] {
   return [
-    { key: 'phonics', title: 'Phonics', shortTitle: 'Phonics', icon: 'apple', accentColor: 0x0284c7, borderColor: 0x0369a1 },
+    { key: 'phonics', title: 'Phonics', shortTitle: 'Phonics', icon: 'apple', accentColor: 0x1d6fa5, borderColor: 0x12486b },
     {
       key: 'morphology',
       title: grade === 'grade3' ? 'Roots & Affix' : 'Prefix & Suffix',
       shortTitle: grade === 'grade3' ? 'Roots' : 'Prefixes',
       icon: 'orange',
-      accentColor: 0xd97706,
-      borderColor: 0xb45309
+      accentColor: 0xc26a12,
+      borderColor: 0x7c3f06
     },
-    { key: 'vocabulary', title: 'Vocabulary', shortTitle: 'Vocab', icon: 'grape', accentColor: 0x7c3aed, borderColor: 0x6d28d9 },
+    { key: 'vocabulary', title: 'Vocabulary', shortTitle: 'Vocab', icon: 'grape', accentColor: 0x6d3bb5, borderColor: 0x45217a },
     {
       key: 'math',
       title: grade === 'grade3' ? 'Math × ÷' : 'Math 1-20',
       shortTitle: grade === 'grade3' ? 'Math ×÷' : 'Math',
       icon: 'strawberry',
-      accentColor: 0x059669,
-      borderColor: 0x047857
+      accentColor: 0x1e7f4e,
+      borderColor: 0x104f2f
     }
   ];
 }
@@ -76,7 +77,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
-    this.cameras.main.setBackgroundColor('#e0f2fe');
+    applyHiDpiCamera(this);
+    this.cameras.main.setBackgroundColor('#2c1810');
 
     // Sync persisted progress & grade preference
     const savedProgress = await storageService.getProgress();
@@ -102,6 +104,7 @@ export class MenuScene extends Phaser.Scene {
     // Live resize reflow for seamless portrait <-> landscape transitions
     this.resizeHandler = () => {
       if (this.scene.isActive('MenuScene') && this.cachedProgress) {
+        applyHiDpiCamera(this);
         this.renderMenu(this.cachedProgress);
         if (this.settingsModal) {
           this.openComfortSettingsModal();
@@ -121,7 +124,8 @@ export class MenuScene extends Phaser.Scene {
       this.rootContainer.destroy();
     }
 
-    const metrics = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
+    const vp = getLogicalViewport(this);
+    const metrics = getViewportMetrics(vp.width, vp.height);
     const { width, height, isLandscape, isCompactHeight, safePadding } = metrics;
     const reduced = isReducedMotionActive(progress.settings?.reducedMotion);
 
@@ -142,11 +146,11 @@ export class MenuScene extends Phaser.Scene {
       const cover = fitCoverRect(tex.width || (isLandscape ? 480 : 240), tex.height || (isLandscape ? 270 : 400), width, height);
       bg.setPosition(cover.x + cover.width / 2, cover.y + cover.height / 2);
       bg.setDisplaySize(cover.width, cover.height);
-      bg.setAlpha(0.45);
+      bg.setAlpha(0.95);
       root.add(bg);
     }
 
-    const wash = this.add.rectangle(width / 2, height / 2, width, height, 0xf0f9ff, 0.58);
+    const wash = this.add.rectangle(width / 2, height / 2, width, height, THEME_COLORS.walnutInk, 0.22);
     root.add(wash);
 
     // Compute progress & recommended next level
@@ -196,7 +200,7 @@ export class MenuScene extends Phaser.Scene {
         y: destY,
         width: halfBtnW,
         height: destRowH,
-        label: canAffordNew ? '🏰 Shop ✨' : '🏰 Castle',
+        label: canAffordNew ? 'Castle Shop *' : 'Royal Castle',
         fillColor: THEME_COLORS.fuchsiaPrimary,
         borderColor: THEME_COLORS.fuchsiaDark,
         fontSize: isCompactHeight ? '13px' : '15px',
@@ -209,7 +213,7 @@ export class MenuScene extends Phaser.Scene {
         y: destY,
         width: halfBtnW,
         height: destRowH,
-        label: '🌳 Orchard',
+        label: 'My Orchard',
         fillColor: THEME_COLORS.emeraldDeep,
         borderColor: 0x064e3b,
         fontSize: isCompactHeight ? '13px' : '15px',
@@ -249,7 +253,7 @@ export class MenuScene extends Phaser.Scene {
         y: dockY,
         width: dockBtnW,
         height: dockH,
-        label: canAffordNew ? '🏰 Castle Shop ✨' : '🏰 Castle Shop',
+        label: canAffordNew ? 'Castle Shop *' : 'Castle Shop',
         fillColor: THEME_COLORS.fuchsiaPrimary,
         borderColor: THEME_COLORS.fuchsiaDark,
         fontSize: '14px',
@@ -262,7 +266,7 @@ export class MenuScene extends Phaser.Scene {
         y: dockY,
         width: dockBtnW,
         height: dockH,
-        label: '🌳 My Orchard',
+        label: 'My Orchard',
         fillColor: THEME_COLORS.emeraldDeep,
         borderColor: 0x064e3b,
         fontSize: '14px',
@@ -282,15 +286,28 @@ export class MenuScene extends Phaser.Scene {
     coins: number,
     reduced: boolean
   ): void {
-    // Crisp Settings Button (top-left)
+    // Carved dark-oak top ribbon bar with gilded brass trim
+    const barH = y * 2 - 4;
+    const barBg = this.add.graphics();
+    barBg.fillStyle(THEME_COLORS.walnutInk, 0.88);
+    barBg.fillRect(0, 0, width, barH);
+    barBg.fillStyle(THEME_COLORS.oakMid, 0.95);
+    barBg.fillRect(0, 0, width, barH - 4);
+    barBg.fillStyle(THEME_COLORS.brassGold, 0.85);
+    barBg.fillRect(0, barH - 4, width, 2);
+    barBg.fillStyle(THEME_COLORS.walnutInk, 1);
+    barBg.fillRect(0, barH - 2, width, 2);
+    root.add(barBg);
+
+    // Brass-Rimmed Settings Medallion (top-left)
     const settingsCtrl = createCrispIconButton(this, {
       x: pad + 26,
       y,
       size: 48,
       icon: 'settings',
-      fillColor: THEME_COLORS.white,
-      borderColor: THEME_COLORS.skyPrimary,
-      iconColor: THEME_COLORS.skyDeep,
+      fillColor: THEME_COLORS.parchment,
+      borderColor: THEME_COLORS.oakMid,
+      iconColor: THEME_COLORS.inkDark,
       reducedMotion: reduced,
       onClick: () => {
         audioService.playClick();
@@ -299,17 +316,18 @@ export class MenuScene extends Phaser.Scene {
     });
     root.add(settingsCtrl.container);
 
-    // Subtle Grade Indicator Pill (clickable to open Settings)
+    // Parchment Grade Indicator Plaque (clickable to open Settings)
     const gradeNum = this.selectedGrade === 'grade3' ? '3' : '2';
     const gradePill = this.add.container(pad + 108, y);
     const gpBg = this.add.graphics();
-    gpBg.fillStyle(0xffffff, 0.94);
-    gpBg.lineStyle(2, THEME_COLORS.skyPrimary, 0.8);
-    gpBg.fillRoundedRect(-48, -18, 96, 36, 18);
-    gpBg.strokeRoundedRect(-48, -18, 96, 36, 18);
+    drawOrchardTag(gpBg, -48, -18, 96, 36, {
+      fillColor: THEME_COLORS.parchment,
+      borderColor: THEME_COLORS.oakWarm,
+      radius: 9
+    });
     const gpTxt = createCrispText(this, 0, 0, `Grade ${gradeNum}`, {
       fontSize: '13px',
-      color: '#0c4a6e',
+      color: '#24140c',
       fontStyle: 'bold'
     }).setOrigin(0.5);
     gradePill.add([gpBg, gpTxt]);
@@ -321,25 +339,25 @@ export class MenuScene extends Phaser.Scene {
     });
     root.add(gradePill);
 
-    // Centered Brand Wordmark on wide screens
+    // Centered Brand Wordmark in warm sunlit parchment ink
     if (width >= 600) {
       const brand = createCrispText(this, width / 2, y, 'Princess Penelope • Catch the Fruit', {
-        fontSize: '20px',
-        color: '#0c4a6e',
+        fontSize: '19px',
+        color: '#fbf1d6',
         fontStyle: 'bold'
       }).setOrigin(0.5);
       root.add(brand);
     }
 
-    // Crisp Sound Toggle (top-right)
+    // Brass-Rimmed Sound Toggle (top-right)
     const soundCtrl = createCrispIconButton(this, {
       x: width - pad - 26,
       y,
       size: 48,
       icon: audioService.isMuted() ? 'sound-off' : 'sound-on',
-      fillColor: THEME_COLORS.white,
-      borderColor: THEME_COLORS.skyPrimary,
-      iconColor: THEME_COLORS.skyDeep,
+      fillColor: THEME_COLORS.parchment,
+      borderColor: THEME_COLORS.oakMid,
+      iconColor: THEME_COLORS.inkDark,
       reducedMotion: reduced,
       onClick: () => {
         const nowMuted = !audioService.isMuted();
@@ -349,17 +367,18 @@ export class MenuScene extends Phaser.Scene {
     });
     root.add(soundCtrl.container);
 
-    // Glossy Coin Pill (left of sound toggle)
+    // Gilded Coin Purse Plaque (left of sound toggle)
     const coinPill = this.add.container(width - pad - 108, y);
     const cbg = this.add.graphics();
-    cbg.fillStyle(THEME_COLORS.skyDeep, 0.92);
-    cbg.lineStyle(2, THEME_COLORS.gold, 1);
-    cbg.fillRoundedRect(-50, -18, 100, 36, 18);
-    cbg.strokeRoundedRect(-50, -18, 100, 36, 18);
+    drawOrchardTag(cbg, -50, -18, 100, 36, {
+      fillColor: THEME_COLORS.oakDark,
+      borderColor: THEME_COLORS.brassGold,
+      radius: 9
+    });
     const cIcon = this.add.image(-28, 0, 'atlas', 'coin-gold').setDisplaySize(22, 22);
     const cTxt = createCrispText(this, -10, 0, `${coins}`, {
       fontSize: '15px',
-      color: '#facc15',
+      color: '#f4c430',
       fontStyle: 'bold'
     }).setOrigin(0, 0.5);
     coinPill.add([cbg, cIcon, cTxt]);
@@ -394,22 +413,17 @@ export class MenuScene extends Phaser.Scene {
     }
 
     const textX = x + 90;
-    const eyebrow = createCrispText(this, textX, y + 22, 'READY TO PLAY', {
-      fontSize: '11px',
-      color: '#047857',
-      fontStyle: 'bold'
-    }).setOrigin(0, 0.5);
-
-    const title = createCrispText(this, textX, y + h / 2 - 2, recommendedLevel.name, {
+    const title = createCrispText(this, textX, y + h / 2 - 12, recommendedLevel.name, {
       fontSize: '16px',
-      color: '#0f172a',
+      color: '#24140c',
       fontStyle: 'bold',
       wordWrap: { width: w - 216 }
     }).setOrigin(0, 0.5);
 
-    const sub = createCrispText(this, textX, y + h - 22, `Level ${recommendedLevel.levelNumber} • ${this.selectedTopic.toUpperCase()}`, {
+    const sub = createCrispText(this, textX, y + h - 24, `Level ${recommendedLevel.levelNumber} • ${this.selectedTopic.toUpperCase()}`, {
       fontSize: '12px',
-      color: '#475569'
+      color: '#5c3a21',
+      fontStyle: 'bold'
     }).setOrigin(0, 0.5);
 
     const playBtn = createPillButton(this, {
@@ -425,7 +439,7 @@ export class MenuScene extends Phaser.Scene {
       onClick: () => this.launchLevel(recommendedLevel.levelNumber)
     });
 
-    root.add([eyebrow, title, sub, playBtn]);
+    root.add([title, sub, playBtn]);
   }
 
   private buildLandscapeHeroCard(
@@ -454,10 +468,12 @@ export class MenuScene extends Phaser.Scene {
     const spriteSizeW = Math.round(spriteSizeH * 0.75);
     const spriteY = y + Math.round(h * (isCompactHeight ? 0.25 : 0.28));
 
-    const haloR = Math.round(spriteSizeH * 0.58);
+    const haloR = Math.round(spriteSizeH * 0.54);
     const halo = this.add.graphics();
-    halo.fillStyle(THEME_COLORS.skySoft, 1);
-    halo.fillRoundedRect(cx - haloR, spriteY - haloR, haloR * 2, haloR * 2, haloR);
+    halo.fillStyle(THEME_COLORS.parchmentDeep, 1);
+    halo.lineStyle(2, THEME_COLORS.parchmentEdge, 1);
+    halo.fillRoundedRect(cx - haloR, spriteY - haloR, haloR * 2, haloR * 2, 16);
+    halo.strokeRoundedRect(cx - haloR, spriteY - haloR, haloR * 2, haloR * 2, 16);
     root.add(halo);
 
     if (this.textures.exists('atlas')) {
@@ -469,30 +485,24 @@ export class MenuScene extends Phaser.Scene {
       root.add(princess);
     }
 
-    const textBaseY = spriteY + haloR + (isCompactHeight ? 14 : 26);
-    const eyebrow = createCrispText(this, cx, textBaseY, 'CONTINUE LEARNING', {
-      fontSize: '12px',
-      color: '#047857',
-      fontStyle: 'bold'
-    }).setOrigin(0.5);
-
-    const lvlTitle = createCrispText(this, cx, textBaseY + (isCompactHeight ? 22 : 30), recommendedLevel.name, {
-      fontSize: isCompactHeight ? '15px' : '19px',
-      color: '#0f172a',
+    const textBaseY = spriteY + haloR + (isCompactHeight ? 14 : 22);
+    const lvlTitle = createCrispText(this, cx, textBaseY, recommendedLevel.name, {
+      fontSize: isCompactHeight ? '16px' : '19px',
+      color: '#24140c',
       fontStyle: 'bold',
       align: 'center',
-      wordWrap: { width: w - 32 }
+      wordWrap: { width: w - 36 }
     }).setOrigin(0.5, 0);
 
-    root.add([eyebrow, lvlTitle]);
+    root.add(lvlTitle);
 
-    if (!isCompactHeight && recommendedLevel.description && h >= 360) {
-      const descY = lvlTitle.y + (lvlTitle.height || 26) + 12;
+    if (!isCompactHeight && recommendedLevel.description && h >= 340) {
+      const descY = lvlTitle.y + (lvlTitle.height || 26) + 10;
       const lvlDesc = createCrispText(this, cx, descY, recommendedLevel.description, {
         fontSize: '13px',
-        color: '#475569',
+        color: '#5c3a21',
         align: 'center',
-        wordWrap: { width: w - 40 }
+        wordWrap: { width: w - 42 }
       }).setOrigin(0.5, 0);
       root.add(lvlDesc);
     }
@@ -531,10 +541,11 @@ export class MenuScene extends Phaser.Scene {
 
       const tab = this.add.container(tx, centerY);
       const bg = this.add.graphics();
-      bg.fillStyle(isSelected ? topic.accentColor : 0xffffff, 1);
-      bg.lineStyle(isSelected ? 2.5 : 1.5, topic.accentColor, 1);
-      bg.fillRoundedRect(-tabW / 2, -tabH / 2, tabW, tabH, 14);
-      bg.strokeRoundedRect(-tabW / 2, -tabH / 2, tabW, tabH, 14);
+      drawOrchardTag(bg, -tabW / 2, -tabH / 2, tabW, tabH, {
+        fillColor: isSelected ? topic.accentColor : THEME_COLORS.parchment,
+        borderColor: isSelected ? THEME_COLORS.brassGold : topic.borderColor,
+        radius: 10
+      });
       tab.add(bg);
 
       const showInlineIcon = tabW >= 112 && this.textures.exists('atlas');
@@ -542,7 +553,7 @@ export class MenuScene extends Phaser.Scene {
         const icon = this.add.image(-tabW / 2 + 22, 0, 'atlas', topic.icon).setDisplaySize(26, 26);
         const label = createCrispText(this, 10, 0, compact ? topic.shortTitle : topic.title, {
           fontSize: tabW >= 135 ? '13px' : '12px',
-          color: isSelected ? '#ffffff' : '#0f172a',
+          color: isSelected ? '#fff8e6' : '#24140c',
           fontStyle: 'bold',
           align: 'center'
         }).setOrigin(0.5);
@@ -550,7 +561,7 @@ export class MenuScene extends Phaser.Scene {
       } else {
         const label = createCrispText(this, 0, 0, topic.shortTitle, {
           fontSize: '13px',
-          color: isSelected ? '#ffffff' : '#0f172a',
+          color: isSelected ? '#fff8e6' : '#24140c',
           fontStyle: 'bold',
           align: 'center'
         }).setOrigin(0.5);
@@ -663,17 +674,19 @@ export class MenuScene extends Phaser.Scene {
     const bg = this.add.graphics();
 
     if (isUnlocked) {
-      bg.fillStyle(0x0f172a, 0.12);
-      bg.fillRoundedRect(-w / 2 + 2, -h / 2 + 3, w, h, 16);
-      bg.fillStyle(isRecommended ? THEME_COLORS.emeraldSoft : THEME_COLORS.white, 1);
-      bg.lineStyle(isRecommended ? 2.5 : 1.5, isRecommended ? THEME_COLORS.emeraldPrimary : topicTheme.primary, 1);
-      bg.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
-      bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
+      drawStoryCard(bg, -w / 2, -h / 2, w, h, {
+        radius: 12,
+        fillColor: isRecommended ? THEME_COLORS.emeraldSoft : THEME_COLORS.parchment,
+        borderColor: isRecommended ? THEME_COLORS.emeraldPrimary : topicTheme.border,
+        frameStyle: 'parchment'
+      });
     } else {
-      bg.fillStyle(0xf1f5f9, 0.92);
-      bg.lineStyle(1.5, THEME_COLORS.slateBorder, 1);
-      bg.fillRoundedRect(-w / 2, -h / 2, w, h, 16);
-      bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 16);
+      drawStoryCard(bg, -w / 2, -h / 2, w, h, {
+        radius: 12,
+        fillColor: THEME_COLORS.parchmentDeep,
+        borderColor: THEME_COLORS.oakMid,
+        frameStyle: 'parchment'
+      });
     }
     card.add(bg);
 
@@ -692,7 +705,7 @@ export class MenuScene extends Phaser.Scene {
     const titleFont = compact || w < 320 ? '13px' : '14px';
     const titleText = createCrispText(this, textLeft, -h / 2 + 12, level.name, {
       fontSize: titleFont,
-      color: isUnlocked ? '#0f172a' : '#334155',
+      color: isUnlocked ? '#24140c' : '#5c3a21',
       fontStyle: 'bold',
       wordWrap: { width: wrapW }
     }).setOrigin(0, 0);
@@ -712,7 +725,7 @@ export class MenuScene extends Phaser.Scene {
 
       const descText = createCrispText(this, textLeft, descY, trimmedDesc, {
         fontSize: '11px',
-        color: '#475569',
+        color: '#5c3a21',
         wordWrap: { width: wrapW }
       }).setOrigin(0, 0);
       card.add(descText);
@@ -734,14 +747,14 @@ export class MenuScene extends Phaser.Scene {
 
       const cta = createCrispText(this, rightX, 14, isRecommended ? 'NEXT ▶' : 'PLAY ▶', {
         fontSize: '13px',
-        color: isRecommended ? '#047857' : '#0369a1',
+        color: isRecommended ? '#104f2f' : '#12486b',
         fontStyle: 'bold'
       }).setOrigin(0.5);
       card.add(cta);
     } else {
-      const lockTxt = createCrispText(this, rightX, 0, '🔒 Locked', {
+      const lockTxt = createCrispText(this, rightX, 0, 'Locked', {
         fontSize: '12px',
-        color: '#475569',
+        color: '#5c3a21',
         fontStyle: 'bold'
       }).setOrigin(0.5);
       card.add(lockTxt);
@@ -774,8 +787,7 @@ export class MenuScene extends Phaser.Scene {
       this.settingsModal = undefined;
     }
 
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
     const isCompact = height < 440;
     const progress = await storageService.getProgress();
     let ttsOn = progress.settings?.ttsEnabled ?? audioService.isTtsEnabled();

@@ -6,7 +6,7 @@
  */
 import Phaser from 'phaser';
 import { IAudioSynthesizer, audioService } from '../services/audio.service';
-import { getViewportMetrics } from './layout';
+import { getLogicalViewport, getViewportMetrics } from './layout';
 import {
   THEME_COLORS,
   TOPIC_THEMES,
@@ -67,8 +67,7 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
   }
 
   private buildUI(scene: Phaser.Scene): void {
-    const viewW = scene.cameras?.main?.width || 480;
-    const viewH = scene.cameras?.main?.height || 800;
+    const { width: viewW, height: viewH } = getLogicalViewport(scene);
     const metrics = getViewportMetrics(viewW, viewH);
     const { width, height, isLandscape, isCompactHeight } = metrics;
     const centerX = Math.round(width / 2);
@@ -144,7 +143,7 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
       this.add(
         createCrispText(scene, leftCenterX, bodyTop + 20 + boxH / 2, this.config.prompt, {
           fontSize: '17px',
-          color: '#0f172a',
+          color: '#24140c',
           fontStyle: 'bold',
           align: 'center',
           wordWrap: { width: boxW - 24, useAdvancedWrap: true }
@@ -188,7 +187,7 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
         label: '🔊 Hear Mission',
         fillColor: 0xf1f5f9,
         borderColor: 0x94a3b8,
-        textColor: '#0f172a',
+        textColor: '#24140c',
         fontSize: '15px',
         onClick: () => this.speakMission()
       });
@@ -268,7 +267,7 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
       this.add(
         createCrispText(scene, centerX, currentY + promptBoxH / 2, this.config.prompt, {
           fontSize: '18px',
-          color: '#0f172a',
+          color: '#24140c',
           fontStyle: 'bold',
           align: 'center',
           wordWrap: { width: promptBoxW - 28, useAdvancedWrap: true }
@@ -281,7 +280,7 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
         this.add(
           createCrispText(scene, centerX, currentY, 'LOOK FOR EXAMPLES LIKE:', {
             fontSize: '12px',
-            color: '#475569',
+            color: '#5c3a21',
             fontStyle: 'bold'
           }).setOrigin(0.5)
         );
@@ -309,7 +308,7 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
         this.add(
           createCrispText(scene, centerX, currentY + 22, this.config.description, {
             fontSize: '15px',
-            color: '#334155',
+            color: '#5c3a21',
             align: 'center',
             wordWrap: { width: cardW - 48, useAdvancedWrap: true }
           }).setOrigin(0.5)
@@ -324,7 +323,7 @@ export class LevelIntroModal extends Phaser.GameObjects.Container {
         label: '🔊 Hear Mission',
         fillColor: 0xf1f5f9,
         borderColor: 0x94a3b8,
-        textColor: '#0f172a',
+        textColor: '#24140c',
         fontSize: '15px',
         onClick: () => this.speakMission()
       });

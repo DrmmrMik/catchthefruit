@@ -6,8 +6,20 @@ import { audioService } from '../services/audio.service';
 import { HUD } from '../ui/HUD';
 import { TeachingCard } from '../ui/TeachingCard';
 import { LevelIntroModal } from '../ui/LevelIntroModal';
-import { computeFallSpeed, fitCoverRect, getViewportMetrics } from '../ui/layout';
-import { THEME_COLORS, createCrispText, createPillButton, drawStoryCard } from '../ui/theme';
+import {
+  applyHiDpiCamera,
+  computeFallSpeed,
+  fitCoverRect,
+  getLogicalViewport,
+  getViewportMetrics
+} from '../ui/layout';
+import {
+  THEME_COLORS,
+  createCrispText,
+  createPillButton,
+  drawOrchardTag,
+  drawStoryCard
+} from '../ui/theme';
 
 export interface GameSceneData {
   topic: TopicType;
@@ -139,8 +151,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    applyHiDpiCamera(this);
+    const { width, height } = getLogicalViewport(this);
     const metrics = getViewportMetrics(width, height);
 
     // Magical Royal Orchard Backdrop (dedicated landscape art when wide, portrait art when tall)
@@ -174,7 +186,8 @@ export class GameScene extends Phaser.Scene {
       this.hud.updateStars(levelStars);
       this.reducedMotion = isReducedMotionActive(progress.settings?.reducedMotion);
       if (!this.reducedMotion) {
-        this.createCozyAtmosphere(this.cameras.main.width, this.cameras.main.height);
+        const vp = getLogicalViewport(this);
+        this.createCozyAtmosphere(vp.width, vp.height);
       }
       // If wave 1 hasn't spawned yet and error history exists, apply spaced repetition weighting
       if (
@@ -212,7 +225,8 @@ export class GameScene extends Phaser.Scene {
     this.basket.setInteractive({ draggable: true });
 
     const clampBasketX = (rawX: number): number => {
-      const m = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
+      const vp = getLogicalViewport(this);
+      const m = getViewportMetrics(vp.width, vp.height);
       return Phaser.Math.Clamp(rawX, m.playfield.left + 55, m.playfield.right - 55);
     };
 
@@ -224,21 +238,25 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    // Tap to move basket directly
+    // Tap to move basket directly in lower thumb-zone (pointer.y > curH - 140 in logical CSS coords)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      const curH = this.cameras.main.height;
-      if (pointer.y > curH - 140 && !this.isPaused && !this.isRemediating) {
-        const clampedX = clampBasketX(pointer.x);
+      const { height: curH } = getLogicalViewport(this);
+      const px = pointer.worldX ?? pointer.x;
+      const py = pointer.worldY ?? pointer.y;
+      if (py > curH - 140 && !this.isPaused && !this.isRemediating) {
+        const clampedX = clampBasketX(px);
         this.basket.x = clampedX;
         if (this.princess) this.princess.x = clampedX;
       }
     });
 
-    // Touch pointer drag across screen moves basket and Princess directly
+    // Touch pointer drag across lower thumb-zone (pointer.y > curH - 140 in logical CSS coords)
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      const curH = this.cameras.main.height;
-      if (pointer.isDown && pointer.y > curH - 140 && !this.isPaused && !this.isRemediating) {
-        const clampedX = clampBasketX(pointer.x);
+      const { height: curH } = getLogicalViewport(this);
+      const px = pointer.worldX ?? pointer.x;
+      const py = pointer.worldY ?? pointer.y;
+      if (pointer.isDown && py > curH - 140 && !this.isPaused && !this.isRemediating) {
+        const clampedX = clampBasketX(px);
         this.basket.x = clampedX;
         if (this.princess) this.princess.x = clampedX;
       }
@@ -247,8 +265,8 @@ export class GameScene extends Phaser.Scene {
     // Live resize reflow for portrait <-> landscape rotation
     this.resizeHandler = () => {
       if (!this.scene.isActive('GameScene')) return;
-      const w = this.cameras.main.width;
-      const h = this.cameras.main.height;
+      applyHiDpiCamera(this);
+      const { width: w, height: h } = getLogicalViewport(this);
       const m = getViewportMetrics(w, h);
       this.updateBackdrop(w, h);
       this.hud.layout(w, h);
@@ -323,8 +341,7 @@ export class GameScene extends Phaser.Scene {
   private togglePause(): void {
     this.isPaused = !this.isPaused;
     if (this.isPaused) {
-      const width = this.cameras.main.width;
-      const height = this.cameras.main.height;
+      const { width, height } = getLogicalViewport(this);
 
       this.pauseOverlay = this.add.container(width / 2, height / 2).setName('pauseOverlay').setDepth(800);
       const bg = this.add.rectangle(0, 0, width * 2, height * 2, THEME_COLORS.nightBackdrop, 0.72);
@@ -404,7 +421,8 @@ export class GameScene extends Phaser.Scene {
 
     // Unbiased Fisher-Yates shuffle with anti-streak lane guard (never same lane >2 waves in a row)
     const optionsToSpawn = CurriculumService.fisherYatesShuffle(question.options);
-    const metrics = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
+    const vp = getLogicalViewport(this);
+    const metrics = getViewportMetrics(vp.width, vp.height);
     const laneCount = Math.min(optionsToSpawn.length, 3);
     const waveOptions = optionsToSpawn.slice(0, laneCount);
 
@@ -441,32 +459,32 @@ export class GameScene extends Phaser.Scene {
 
   private createFruitItem(x: number, y: number, option: OptionItem, question: CurriculumItem): void {
     const container = this.add.container(x, y).setDepth(40);
-    const metrics = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
+    const vp = getLogicalViewport(this);
+    const metrics = getViewportMetrics(vp.width, vp.height);
 
     // Fruit Sprite (64x64px, touch hit target >= 48px)
     const fruitFrame = option.fruitType || 'apple';
     const sprite = this.add.image(0, -14, 'atlas', fruitFrame);
     sprite.setDisplaySize(64, 64);
 
-    // Crisp HiDPI Word Pill Badge with subtle elevation shadow
+    // 16-Bit Carved-Oak & Sunlit-Parchment Orchard Word Tag
     const fontSize = metrics.isCompactHeight ? '15px' : '16px';
     const label = createCrispText(this, 0, 32, option.text, {
       fontSize,
-      color: '#0f172a',
+      color: '#24140c',
       fontStyle: 'bold'
     }).setOrigin(0.5);
 
     const measuredW = Math.ceil(label.width || option.text.length * 11);
-    const pillW = Math.max(measuredW + 26, 78);
+    const pillW = Math.max(measuredW + 28, 82);
     const pillH = 34;
 
     const pillBg = this.add.graphics();
-    pillBg.fillStyle(0x0f172a, 0.16);
-    pillBg.fillRoundedRect(-pillW / 2 + 1, 17, pillW, pillH, 12);
-    pillBg.fillStyle(0xffffff, 0.98);
-    pillBg.lineStyle(2.5, THEME_COLORS.skyPrimary, 1);
-    pillBg.fillRoundedRect(-pillW / 2, 15, pillW, pillH, 12);
-    pillBg.strokeRoundedRect(-pillW / 2, 15, pillW, pillH, 12);
+    drawOrchardTag(pillBg, -pillW / 2, 15, pillW, pillH, {
+      fillColor: THEME_COLORS.white,
+      borderColor: THEME_COLORS.oakMid,
+      radius: 9
+    });
 
     container.add([sprite, pillBg, label]);
     const hitWidth = Math.max(pillW, 68);
@@ -506,8 +524,7 @@ export class GameScene extends Phaser.Scene {
     if (this.isPaused || this.isRemediating) return;
 
     const deltaSeconds = delta / 1000;
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
     const metrics = getViewportMetrics(width, height);
 
     // Desktop keyboard controls
@@ -797,8 +814,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showFeedbackToast(message: string, bgColor: string): void {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
     const toastY = height < 520 ? 140 : 178;
     const toast = this.add.container(width / 2, toastY).setDepth(600);
 
@@ -855,7 +871,7 @@ export class GameScene extends Phaser.Scene {
     this.princess.setFrame('princess-catch');
 
     // Celebratory victory hop
-    const startY = this.getPrincessY(this.cameras.main.height);
+    const startY = this.getPrincessY(getLogicalViewport(this).height);
     this.tweens.add({
       targets: this.princess,
       y: startY - 22,
@@ -864,7 +880,7 @@ export class GameScene extends Phaser.Scene {
       ease: 'Quad.easeOut',
       onComplete: () => {
         if (this.princess && this.princess.active) {
-          this.princess.y = this.getPrincessY(this.cameras.main.height);
+          this.princess.y = this.getPrincessY(getLogicalViewport(this).height);
           if (this.anims.exists('princess-idle')) {
             this.princess.play('princess-idle');
           }

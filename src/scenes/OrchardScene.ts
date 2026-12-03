@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { applyHiDpiCamera } from '../ui/layout';
 import { OrchardView } from '../ui/OrchardView';
 import { TopicType } from '../schema/curriculum.schema';
 import { audioService } from '../services/audio.service';
@@ -17,7 +18,8 @@ export class OrchardScene extends Phaser.Scene {
   }
 
   create(data: OrchardSceneData = {}): void {
-    this.cameras.main.setBackgroundColor('#f0fdf4');
+    applyHiDpiCamera(this);
+    this.cameras.main.setBackgroundColor('#2c1810');
 
     this.orchardView = new OrchardView(this, {
       topic: data.topic || 'phonics',

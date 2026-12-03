@@ -10,7 +10,7 @@ import { IAudioSynthesizer, audioService } from '../services/audio.service';
 import { curriculumService } from '../services/curriculum.service';
 import { TopicType } from '../schema/curriculum.schema';
 import { UserProgress } from '../schema/progress.schema';
-import { getViewportMetrics } from './layout';
+import { getLogicalViewport, getViewportMetrics } from './layout';
 import { THEME_COLORS, createCrispIconButton, createCrispText, drawStoryCard } from './theme';
 
 export interface OrchardViewConfig {
@@ -92,8 +92,7 @@ export class OrchardView extends Phaser.GameObjects.Container {
   }
 
   private buildView(scene: Phaser.Scene): void {
-    const viewW = scene.cameras?.main?.width || 480;
-    const viewH = scene.cameras?.main?.height || 800;
+    const { width: viewW, height: viewH } = getLogicalViewport(scene);
     const metrics = getViewportMetrics(viewW, viewH);
     const { width, height, isLandscape, isCompactHeight, safePadding } = metrics;
 
@@ -248,7 +247,7 @@ export class OrchardView extends Phaser.GameObjects.Container {
 
       const label = createCrispText(scene, 0, 0, t.label, {
         fontSize: '14px',
-        color: '#0f172a',
+        color: '#24140c',
         fontStyle: 'bold',
         align: 'center'
       }).setOrigin(0.5);
@@ -376,7 +375,7 @@ export class OrchardView extends Phaser.GameObjects.Container {
       cardContainer.add(bg);
 
       const leftTextX = -totalW / 2 + 16;
-      const titleColor = isUnlocked ? '#0f172a' : '#475569';
+      const titleColor = isUnlocked ? '#24140c' : '#5c3a21';
       const titleText = createCrispText(scene, leftTextX, compact ? 0 : -12, level.name, {
         fontSize: compact ? '13px' : '15px',
         color: titleColor,
@@ -388,7 +387,7 @@ export class OrchardView extends Phaser.GameObjects.Container {
       if (!compact) {
         const subText = createCrispText(scene, leftTextX, 13, level.subtitle, {
           fontSize: '12px',
-          color: '#475569',
+          color: '#5c3a21',
           wordWrap: { width: totalW - 140 }
         }).setOrigin(0, 0.5);
         cardContainer.add(subText);
@@ -415,7 +414,7 @@ export class OrchardView extends Phaser.GameObjects.Container {
       } else {
         const lockLabel = createCrispText(scene, totalW / 2 - 48, 0, '🔒 Locked', {
           fontSize: '12px',
-          color: '#475569',
+          color: '#5c3a21',
           fontStyle: 'bold'
         }).setOrigin(0.5);
         cardContainer.add(lockLabel);

@@ -1,12 +1,18 @@
 import Phaser from 'phaser';
 import { audioService } from '../services/audio.service';
 import { isReducedMotionActive } from '../services/storage.service';
-import { fitCoverRect, getViewportMetrics } from '../ui/layout';
+import {
+  applyHiDpiCamera,
+  fitCoverRect,
+  getLogicalViewport,
+  getViewportMetrics
+} from '../ui/layout';
 import {
   THEME_COLORS,
   applyCrispPixelFilter,
   createCrispText,
   createPillButton,
+  drawOrchardTag,
   drawStoryCard
 } from '../ui/theme';
 
@@ -32,55 +38,57 @@ export class PreloadScene extends Phaser.Scene {
   preload(): void {
     this.isReady = false;
     this.hasStarted = false;
-    this.cameras.main.setBackgroundColor('#e0f2fe');
+    applyHiDpiCamera(this);
+    this.cameras.main.setBackgroundColor('#2c1810');
 
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
 
     this.preloadContainer = this.add.container(0, 0);
 
     const cardW = Math.min(width - 32, 380);
-    const cardH = 210;
+    const cardH = 196;
     const cardX = Math.round((width - cardW) / 2);
     const cardY = Math.round((height - cardH) / 2);
 
     const cardBg = this.add.graphics();
     drawStoryCard(cardBg, cardX, cardY, cardW, cardH, {
-      radius: 24,
-      fillColor: THEME_COLORS.creamCard,
-      borderColor: THEME_COLORS.skyPrimary,
-      borderWidth: 3
+      radius: 14,
+      fillColor: THEME_COLORS.parchment,
+      borderColor: THEME_COLORS.oakMid
     });
 
-    const title = createCrispText(this, width / 2, cardY + 52, 'Princess Penelope', {
+    const title = createCrispText(this, width / 2, cardY + 50, 'Princess Penelope', {
       fontSize: '28px',
-      color: '#0c4a6e',
+      color: '#24140c',
       fontStyle: 'bold'
     }).setOrigin(0.5);
 
-    const subtitle = createCrispText(this, width / 2, cardY + 86, 'Catch the Fruit • Royal Orchard', {
-      fontSize: '15px',
-      color: '#475569'
+    const subtitle = createCrispText(this, width / 2, cardY + 84, 'Catch the Fruit', {
+      fontSize: '16px',
+      color: '#5c3a21',
+      fontStyle: 'bold'
     }).setOrigin(0.5);
 
-    const barW = Math.min(cardW - 56, 280);
+    const barW = Math.min(cardW - 64, 276);
     const barX = Math.round(width / 2 - barW / 2);
-    const barY = cardY + 116;
+    const barY = cardY + 114;
 
     const progressBg = this.add.graphics();
-    progressBg.fillStyle(0xe2e8f0, 1);
-    progressBg.fillRoundedRect(barX, barY, barW, 22, 11);
+    progressBg.fillStyle(THEME_COLORS.walnutInk, 1);
+    progressBg.fillRoundedRect(barX - 2, barY - 2, barW + 4, 24, 10);
+    progressBg.fillStyle(THEME_COLORS.parchmentDeep, 1);
+    progressBg.fillRoundedRect(barX, barY, barW, 20, 8);
 
     const progressBar = this.add.graphics();
     this.load.on('progress', (value: number) => {
       progressBar.clear();
       progressBar.fillStyle(THEME_COLORS.emeraldPrimary, 1);
-      progressBar.fillRoundedRect(barX + 2, barY + 2, Math.max(12, (barW - 4) * value), 18, 9);
+      progressBar.fillRoundedRect(barX + 2, barY + 2, Math.max(12, (barW - 4) * value), 16, 6);
     });
 
-    const loadingText = createCrispText(this, width / 2, barY + 46, 'Loading Royal Orchard...', {
+    const loadingText = createCrispText(this, width / 2, barY + 42, 'Opening the Royal Orchard…', {
       fontSize: '14px',
-      color: '#64748b'
+      color: '#5c3a21'
     }).setOrigin(0.5);
 
     this.preloadContainer.add([cardBg, title, subtitle, progressBg, progressBar, loadingText]);
@@ -95,6 +103,7 @@ export class PreloadScene extends Phaser.Scene {
 
   create(): void {
     this.isReady = true;
+    applyHiDpiCamera(this);
 
     // Keep 16-bit pixel art sprites sharp with NEAREST filtering
     applyCrispPixelFilter(this, 'atlas');
@@ -140,6 +149,7 @@ export class PreloadScene extends Phaser.Scene {
     // Responsive resize reflow
     const onResize = () => {
       if (this.isReady && !this.hasStarted && this.scene.isActive('PreloadScene')) {
+        applyHiDpiCamera(this);
         this.renderReadyScreen();
       }
     };
@@ -159,14 +169,15 @@ export class PreloadScene extends Phaser.Scene {
       this.readyContainer.destroy();
     }
 
-    const metrics = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
+    const { width: viewW, height: viewH } = getLogicalViewport(this);
+    const metrics = getViewportMetrics(viewW, viewH);
     const { width, height, isLandscape, isCompactHeight } = metrics;
     const reduced = isReducedMotionActive(false);
 
     const root = this.add.container(0, 0);
     this.readyContainer = root;
 
-    // Aspect-cover illustrated backdrop (dedicated landscape art when wide, portrait art when tall)
+    // 1. Full-Bleed Un-Dimmed 16-Bit Orchard & Castle Backdrop (fills 100% of screen)
     const bgKey =
       isLandscape && this.textures.exists('background-landscape')
         ? 'background-landscape'
@@ -177,147 +188,155 @@ export class PreloadScene extends Phaser.Scene {
     if (bgKey) {
       const bgImg = this.add.image(width / 2, height / 2, bgKey);
       const tex = this.textures.get(bgKey).getSourceImage();
-      const cover = fitCoverRect(tex.width || (isLandscape ? 480 : 240), tex.height || (isLandscape ? 270 : 400), width, height);
+      const cover = fitCoverRect(
+        tex.width || (isLandscape ? 480 : 240),
+        tex.height || (isLandscape ? 270 : 400),
+        width,
+        height
+      );
       bgImg.setPosition(cover.x + cover.width / 2, cover.y + cover.height / 2);
       bgImg.setDisplaySize(cover.width, cover.height);
       root.add(bgImg);
-
-      // Gentle sunlit scrim so the storybook crest pops with WCAG AAA contrast
-      const scrim = this.add.rectangle(width / 2, height / 2, width, height, 0x071b2e, 0.28);
-      root.add(scrim);
     }
 
-    // Storybook Welcome Crest
-    const cardW = isLandscape ? Math.min(width - 48, 560) : Math.min(width - 32, 400);
-    const cardH = isCompactHeight ? Math.min(height - 32, 290) : isLandscape ? 310 : 380;
-    const cardX = Math.round((width - cardW) / 2);
-    const cardY = Math.round((height - cardH) / 2);
+    // Subtle warm sunlit bottom ground vignette so the lower CTA pops while the castle & orchard shine
+    const bottomGrad = this.add.graphics();
+    bottomGrad.fillStyle(THEME_COLORS.walnutInk, 0.22);
+    bottomGrad.fillRect(0, Math.round(height * 0.72), width, Math.round(height * 0.28));
+    root.add(bottomGrad);
 
-    const cardGfx = this.add.graphics();
-    drawStoryCard(cardGfx, cardX, cardY, cardW, cardH, {
-      radius: 28,
-      fillColor: THEME_COLORS.creamCard,
-      borderColor: THEME_COLORS.skyPrimary,
-      borderWidth: 3
+    // Gentle floating blossom petals in the open sky
+    if (!reduced && this.textures.exists('atlas') && typeof this.tweens?.add === 'function') {
+      const petalCount = isLandscape ? 5 : 3;
+      for (let i = 0; i < petalCount; i++) {
+        const px = Math.round(width * (0.12 + i * (0.76 / Math.max(1, petalCount - 1))));
+        const py = Math.round(height * (0.14 + (i % 2) * 0.14));
+        const petal = this.add.image(px, py, 'atlas', 'petal');
+        petal.setDisplaySize(18, 18);
+        petal.setAlpha(0.85);
+        root.add(petal);
+        this.tweens.add({
+          targets: petal,
+          y: py + 18,
+          x: px + (i % 2 === 0 ? 14 : -14),
+          angle: i % 2 === 0 ? 18 : -18,
+          duration: 2400 + i * 350,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut'
+        });
+      }
+    }
+
+    // 2. Carved Oak & Gilded Brass Title Plaque floating cleanly in the upper sky
+    const crestW = isLandscape
+      ? Math.min(width - 64, 520)
+      : Math.min(width - 36, 380);
+    const crestH = isCompactHeight ? 94 : isLandscape ? 114 : 118;
+    const crestX = Math.round((width - crestW) / 2);
+    const crestY = isCompactHeight ? 16 : isLandscape ? Math.round(height * 0.07) : Math.round(height * 0.09);
+
+    const crestGfx = this.add.graphics();
+    drawStoryCard(crestGfx, crestX, crestY, crestW, crestH, {
+      radius: 14,
+      fillColor: THEME_COLORS.parchment,
+      borderColor: THEME_COLORS.oakMid
     });
-    root.add(cardGfx);
+    root.add(crestGfx);
 
-    if (isLandscape) {
-      // 2-Column Landscape Title Crest: Penelope on left, Title + CTA on right
-      const leftX = cardX + Math.round(cardW * 0.24);
-      const rightX = cardX + Math.round(cardW * 0.64);
-      const centerY = cardY + Math.round(cardH / 2);
+    const titleSize = isCompactHeight ? '26px' : isLandscape ? '34px' : '30px';
+    const title = createCrispText(this, width / 2, crestY + Math.round(crestH * 0.4), 'Princess Penelope', {
+      fontSize: titleSize,
+      color: '#24140c',
+      fontStyle: 'bold'
+    }).setOrigin(0.5);
 
-      // Soft meadow medallion behind Penelope
-      const halo = this.add.graphics();
-      halo.fillStyle(THEME_COLORS.skySoft, 1);
-      halo.lineStyle(3, THEME_COLORS.skyPrimary, 0.35);
-      halo.fillCircle(leftX, centerY, 72);
-      halo.strokeCircle(leftX, centerY, 72);
-      root.add(halo);
-
-      if (this.textures.exists('atlas')) {
-        const princess = this.add.sprite(leftX, centerY - 2, 'atlas', 'princess-idle-1');
-        princess.setDisplaySize(86, 114);
-        if (!reduced && this.anims.exists('princess-idle')) {
-          princess.play('princess-idle');
-        }
-        root.add(princess);
+    const sub = createCrispText(
+      this,
+      width / 2,
+      crestY + Math.round(crestH * 0.74),
+      'Catch the Fruit • Reading & Math',
+      {
+        fontSize: isCompactHeight ? '14px' : '16px',
+        color: '#5c3a21',
+        fontStyle: 'bold'
       }
+    ).setOrigin(0.5);
 
-      const eyebrow = createCrispText(this, rightX, cardY + 56, 'ROYAL ORCHARD ARCADE', {
-        fontSize: '12px',
-        color: '#0369a1',
-        fontStyle: 'bold',
-        letterSpacing: 1
-      }).setOrigin(0.5);
+    root.add([title, sub]);
 
-      const title = createCrispText(this, rightX, cardY + 96, 'Princess Penelope', {
-        fontSize: '30px',
-        color: '#0f172a',
-        fontStyle: 'bold'
-      }).setOrigin(0.5);
+    // 3. Princess Penelope standing directly on the sunlit orchard cobblestone path
+    const ctaH = isCompactHeight ? 50 : 58;
+    const ctaY = Math.round(height - (isCompactHeight ? 54 : isLandscape ? 72 : 96));
+    const princessH = isCompactHeight ? 104 : isLandscape ? Math.min(156, Math.round(height * 0.28)) : 148;
+    const princessW = Math.round(princessH * (80 / 108));
+    const princessY = Math.round(ctaY - ctaH / 2 - princessH * 0.56 - (isCompactHeight ? 4 : 14));
 
-      const sub = createCrispText(this, rightX, cardY + 132, 'Catch the Fruit • Reading & Math', {
-        fontSize: '15px',
-        color: '#475569'
-      }).setOrigin(0.5);
+    // Soft oval ground shadow anchoring Penelope's boots onto the stone path
+    const shadowGfx = this.add.graphics();
+    shadowGfx.fillStyle(THEME_COLORS.walnutInk, 0.32);
+    shadowGfx.fillRoundedRect(
+      Math.round(width / 2 - princessW * 0.44),
+      Math.round(princessY + princessH * 0.42),
+      Math.round(princessW * 0.88),
+      14,
+      7
+    );
+    root.add(shadowGfx);
 
-      const enterBtn = createPillButton(this, {
-        x: rightX,
-        y: cardY + cardH - 76,
-        width: 240,
-        height: 54,
-        label: 'Enter the Orchard ▶',
-        fillColor: THEME_COLORS.emeraldPrimary,
-        borderColor: THEME_COLORS.emeraldDark,
-        fontSize: '18px',
-        reducedMotion: reduced,
-        onClick: () => this.startGame()
-      });
-
-      const hint = createCrispText(this, rightX, cardY + cardH - 28, 'Tap anywhere or press Enter', {
-        fontSize: '12px',
-        color: '#64748b'
-      }).setOrigin(0.5);
-
-      root.add([eyebrow, title, sub, enterBtn, hint]);
-    } else {
-      // Portrait Title Crest
-      const centerX = width / 2;
-
-      const halo = this.add.graphics();
-      halo.fillStyle(THEME_COLORS.skySoft, 1);
-      halo.lineStyle(3, THEME_COLORS.skyPrimary, 0.35);
-      halo.fillCircle(centerX, cardY + 86, 60);
-      halo.strokeCircle(centerX, cardY + 86, 60);
-      root.add(halo);
-
-      if (this.textures.exists('atlas')) {
-        const princess = this.add.sprite(centerX, cardY + 84, 'atlas', 'princess-idle-1');
-        princess.setDisplaySize(78, 104);
-        if (!reduced && this.anims.exists('princess-idle')) {
-          princess.play('princess-idle');
-        }
-        root.add(princess);
+    if (this.textures.exists('atlas')) {
+      const princess = this.add.sprite(width / 2, princessY, 'atlas', 'princess-idle-1');
+      princess.setDisplaySize(princessW, princessH);
+      if (!reduced && this.anims.exists('princess-idle')) {
+        princess.play('princess-idle');
       }
+      root.add(princess);
 
-      const eyebrow = createCrispText(this, centerX, cardY + 164, 'ROYAL ORCHARD ARCADE', {
-        fontSize: '12px',
-        color: '#0369a1',
-        fontStyle: 'bold'
-      }).setOrigin(0.5);
+      // Flanking 16-bit orchard fruits beside Penelope on the grass
+      const fruitSize = isCompactHeight ? 36 : 44;
+      const fruitOffset = Math.round(princessW * 0.9 + 24);
+      const leftFruit = this.add.image(width / 2 - fruitOffset, princessY + Math.round(princessH * 0.24), 'atlas', 'apple');
+      leftFruit.setDisplaySize(fruitSize, fruitSize);
+      const rightFruit = this.add.image(width / 2 + fruitOffset, princessY + Math.round(princessH * 0.24), 'atlas', 'peach');
+      rightFruit.setDisplaySize(fruitSize, fruitSize);
+      root.add([leftFruit, rightFruit]);
+    }
 
-      const title = createCrispText(this, centerX, cardY + 198, 'Princess Penelope', {
-        fontSize: '28px',
-        color: '#0f172a',
-        fontStyle: 'bold'
-      }).setOrigin(0.5);
+    // 4. Tactile 16-Bit Harvest-Emerald Carved Wood CTA Button anchored cleanly in lower foreground
+    const btnW = isLandscape ? 280 : Math.min(width - 48, 280);
+    const enterBtn = createPillButton(this, {
+      x: width / 2,
+      y: ctaY,
+      width: btnW,
+      height: ctaH,
+      label: 'Enter the Orchard ▶',
+      fillColor: THEME_COLORS.emeraldPrimary,
+      borderColor: THEME_COLORS.emeraldDark,
+      textColor: '#fff8e6',
+      fontSize: isCompactHeight ? '17px' : '19px',
+      radius: 12,
+      reducedMotion: reduced,
+      onClick: () => this.startGame()
+    });
+    root.add(enterBtn);
 
-      const sub = createCrispText(this, centerX, cardY + 232, 'Catch the Fruit • Reading & Math', {
-        fontSize: '15px',
-        color: '#475569'
-      }).setOrigin(0.5);
-
-      const enterBtn = createPillButton(this, {
-        x: centerX,
-        y: cardY + cardH - 76,
-        width: Math.min(cardW - 48, 260),
-        height: 54,
-        label: 'Enter the Orchard ▶',
-        fillColor: THEME_COLORS.emeraldPrimary,
-        borderColor: THEME_COLORS.emeraldDark,
-        fontSize: '18px',
-        reducedMotion: reduced,
-        onClick: () => this.startGame()
+    // Compact parchment hint ribbon below the CTA
+    const hintStr = isLandscape ? 'Tap anywhere or press Enter' : 'Tap anywhere to play with sound';
+    const hintW = isLandscape ? 236 : 254;
+    const hintY = Math.round(ctaY + ctaH / 2 + 22);
+    if (hintY + 14 < height) {
+      const hintBg = this.add.graphics();
+      drawOrchardTag(hintBg, Math.round(width / 2 - hintW / 2), hintY - 13, hintW, 26, {
+        fillColor: THEME_COLORS.parchment,
+        borderColor: THEME_COLORS.oakMid,
+        radius: 8
       });
-
-      const hint = createCrispText(this, centerX, cardY + cardH - 26, 'Tap anywhere to play with sound', {
+      const hint = createCrispText(this, width / 2, hintY, hintStr, {
         fontSize: '12px',
-        color: '#64748b'
+        color: '#24140c',
+        fontStyle: 'bold'
       }).setOrigin(0.5);
-
-      root.add([eyebrow, title, sub, enterBtn, hint]);
+      root.add([hintBg, hint]);
     }
   }
 

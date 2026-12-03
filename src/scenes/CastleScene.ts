@@ -3,7 +3,7 @@ import { storageService, isReducedMotionActive } from '../services/storage.servi
 import { audioService } from '../services/audio.service';
 import { decorationService } from '../services/decoration.service';
 import { DecorationCategory, DecorationItem, DecorationSlotType } from '../schema/decorations.schema';
-import { fitCoverRect, getViewportMetrics, projectNormalizedSlot } from '../ui/layout';
+import { applyHiDpiCamera, fitCoverRect, getLogicalViewport, getViewportMetrics, projectNormalizedSlot } from '../ui/layout';
 import { THEME_COLORS, createCrispIconButton, createCrispText, createPillButton, drawStoryCard } from '../ui/theme';
 
 export interface SlotDefinition {
@@ -118,6 +118,7 @@ export class CastleScene extends Phaser.Scene {
   }
 
   async create(): Promise<void> {
+    applyHiDpiCamera(this);
     await this.refreshStorageData();
     this.renderCastleChromeAndWorld();
 
@@ -135,6 +136,7 @@ export class CastleScene extends Phaser.Scene {
 
     this.resizeHandler = () => {
       if (this.scene.isActive('CastleScene')) {
+        applyHiDpiCamera(this);
         this.closeModal();
         this.renderCastleChromeAndWorld();
       }
@@ -148,8 +150,7 @@ export class CastleScene extends Phaser.Scene {
   }
 
   private renderCastleChromeAndWorld(): void {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
 
     if (this.chromeContainer) {
       this.chromeContainer.destroy();
@@ -297,8 +298,7 @@ export class CastleScene extends Phaser.Scene {
     if (this.currentView === view) return;
     this.currentView = view;
 
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
 
     this.updateCastleBackdrop(width, height);
     this.renderSlots();
@@ -312,8 +312,7 @@ export class CastleScene extends Phaser.Scene {
     }
     this.slotContainers = [];
 
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
     const isCompact = height < 520;
     const slots = this.currentView === 'outside' ? this.outsideSlots : this.insideSlots;
     const placed = this.placedDecorations[this.currentView] || {};
@@ -356,7 +355,7 @@ export class CastleScene extends Phaser.Scene {
           fontSize: '11px',
           color: '#ffffff',
           fontStyle: 'bold',
-          backgroundColor: '#0f172acc',
+          backgroundColor: '#24140ccc',
           padding: { left: 6, right: 6, top: 2, bottom: 2 }
         }).setOrigin(0.5);
 
@@ -462,8 +461,9 @@ export class CastleScene extends Phaser.Scene {
     this.princess.stop();
     this.princess.setFrame('princess-catch');
 
-    const isCompact = this.cameras.main.height < 520;
-    const startY = this.cameras.main.height - (isCompact ? 86 : 108);
+    const { height: curH } = getLogicalViewport(this);
+    const isCompact = curH < 520;
+    const startY = curH - (isCompact ? 86 : 108);
     this.tweens.add({
       targets: this.princess,
       y: startY - 20,
@@ -591,8 +591,7 @@ export class CastleScene extends Phaser.Scene {
   }
 
   private openInventoryPicker(slot: SlotDefinition): void {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
 
     // Filter owned items that match this slot's category
     const availableItems = decorationService.getItemsByCategory(slot.category)
@@ -620,7 +619,7 @@ export class CastleScene extends Phaser.Scene {
     const title = this.add.text(width / 2, (height - modalH) / 2 + 35, `Place on ${slot.name}`, {
       fontFamily: 'Lexend, sans-serif',
       fontSize: '18px',
-      color: '#0f172a',
+      color: '#24140c',
       fontStyle: 'bold'
     }).setOrigin(0.5);
     this.modalContainer.add(title);
@@ -633,7 +632,7 @@ export class CastleScene extends Phaser.Scene {
       const emptyText = this.add.text(width / 2, height / 2 - 20, "You haven't bought any decorations\nfor this area yet!", {
         fontFamily: 'Lexend, sans-serif',
         fontSize: '15px',
-        color: '#334155', // Slate 700 (WCAG AAA >= 7:1)
+        color: '#5c3a21', // Slate 700 (WCAG AAA >= 7:1)
         align: 'center',
         lineSpacing: 8
       }).setOrigin(0.5);
@@ -676,7 +675,7 @@ export class CastleScene extends Phaser.Scene {
         const name = this.add.text(-125, 0, item.name, {
           fontFamily: 'Lexend, sans-serif',
           fontSize: '14px',
-          color: '#0f172a',
+          color: '#24140c',
           fontStyle: 'bold'
         }).setOrigin(0, 0.5);
 
@@ -720,8 +719,7 @@ export class CastleScene extends Phaser.Scene {
   }
 
   private openSlotActions(slot: SlotDefinition, placedItem: DecorationItem): void {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
 
     this.closeModal();
     this.modalContainer = this.add.container(0, 0).setDepth(500);
@@ -742,7 +740,7 @@ export class CastleScene extends Phaser.Scene {
     const title = this.add.text(width / 2, (height - modalH) / 2 + 125, placedItem.name, {
       fontFamily: 'Lexend, sans-serif',
       fontSize: '17px',
-      color: '#0f172a',
+      color: '#24140c',
       fontStyle: 'bold'
     }).setOrigin(0.5);
 
@@ -806,8 +804,7 @@ export class CastleScene extends Phaser.Scene {
   }
 
   private openMarketplaceModal(): void {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
+    const { width, height } = getLogicalViewport(this);
     const isLandscape = width > height;
     const isCompact = height < 520;
 
@@ -930,7 +927,7 @@ export class CastleScene extends Phaser.Scene {
             label: '◀ Prev',
             fillColor: 0xe2e8f0,
             borderColor: 0x94a3b8,
-            textColor: '#0f172a',
+            textColor: '#24140c',
             fontSize: '13px',
             reducedMotion: this.reducedMotion,
             onClick: () => renderCatalog(activeMarketCategory, currentPage - 1)
@@ -947,7 +944,7 @@ export class CastleScene extends Phaser.Scene {
             label: 'Next ▶',
             fillColor: 0xe2e8f0,
             borderColor: 0x94a3b8,
-            textColor: '#0f172a',
+            textColor: '#24140c',
             fontSize: '13px',
             reducedMotion: this.reducedMotion,
             onClick: () => renderCatalog(activeMarketCategory, currentPage + 1)
@@ -1011,14 +1008,14 @@ export class CastleScene extends Phaser.Scene {
 
     const name = createCrispText(this, textLeft, -cardH / 2 + 22, item.name, {
       fontSize: cardH < 86 ? '13px' : '15px',
-      color: '#0f172a',
+      color: '#24140c',
       fontStyle: 'bold',
       wordWrap: { width: textWrapW }
     }).setOrigin(0, 0.5);
 
     const desc = createCrispText(this, textLeft, 8, item.description, {
       fontSize: '12px',
-      color: '#475569',
+      color: '#5c3a21',
       wordWrap: { width: textWrapW }
     }).setOrigin(0, 0.5);
 

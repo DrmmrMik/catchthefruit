@@ -4,7 +4,7 @@ import { curriculumService } from '../services/curriculum.service';
 import { audioService } from '../services/audio.service';
 import { storageService, isReducedMotionActive } from '../services/storage.service';
 import { decorationService } from '../services/decoration.service';
-import { fitCoverRect, getViewportMetrics } from '../ui/layout';
+import { applyHiDpiCamera, fitCoverRect, getLogicalViewport, getViewportMetrics } from '../ui/layout';
 import { THEME_COLORS, createCrispText, createPillButton, drawStoryCard } from '../ui/theme';
 
 export interface RoundSummaryData {
@@ -34,7 +34,8 @@ export class RoundSummaryScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setBackgroundColor('#f0fdf4');
+    applyHiDpiCamera(this);
+    this.cameras.main.setBackgroundColor('#2c1810');
 
     this.renderSummary(true);
 
@@ -95,7 +96,9 @@ export class RoundSummaryScene extends Phaser.Scene {
       this.rootContainer.destroy();
     }
 
-    const metrics = getViewportMetrics(this.cameras.main.width, this.cameras.main.height);
+    applyHiDpiCamera(this);
+    const vp = getLogicalViewport(this);
+    const metrics = getViewportMetrics(vp.width, vp.height);
     const { width, height, isLandscape, isCompactHeight } = metrics;
     const reducedMotion = isReducedMotionActive(false);
 
@@ -131,7 +134,7 @@ export class RoundSummaryScene extends Phaser.Scene {
     let feedbackMsg = this.summaryData.isMastered
       ? 'Outstanding job! You met the 85% mastery goal!'
       : 'Good practice! Try again to reach >85% mastery and unlock the next level!';
-    let feedbackColor = '#334155';
+    let feedbackColor = '#5c3a21';
 
     if (this.affordableItemName) {
       const prefix = this.summaryData.orchardGrew ? '🌳 Orchard Grew! ' : '';
@@ -184,7 +187,7 @@ export class RoundSummaryScene extends Phaser.Scene {
       root.add(
         createCrispText(this, leftCX, cardY + 64, levelLabel, {
           fontSize: '14px',
-          color: '#475569',
+          color: '#5c3a21',
           fontStyle: 'bold'
         }).setOrigin(0.5)
       );
@@ -310,7 +313,7 @@ export class RoundSummaryScene extends Phaser.Scene {
       root.add(
         createCrispText(this, cx, cardY + 68, levelLabel, {
           fontSize: '14px',
-          color: '#475569',
+          color: '#5c3a21',
           fontStyle: 'bold'
         }).setOrigin(0.5)
       );
@@ -410,7 +413,7 @@ export class RoundSummaryScene extends Phaser.Scene {
 
       const menuBtn = createCrispText(this, cx, height - 32, '◀ Back to Main Menu', {
         fontSize: '15px',
-        color: '#0f172a',
+        color: '#24140c',
         fontStyle: 'bold',
         padding: { top: 12, bottom: 12, left: 24, right: 24 }
       }).setOrigin(0.5);
@@ -511,7 +514,7 @@ export class RoundSummaryScene extends Phaser.Scene {
     root.add(
       createCrispText(this, cx - colOffset, cy, `Score\n${this.summaryData.score}`, {
         fontSize: '14px',
-        color: '#0f172a',
+        color: '#24140c',
         fontStyle: 'bold',
         align: 'center'
       }).setOrigin(0.5)

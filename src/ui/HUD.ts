@@ -10,8 +10,14 @@
  */
 import Phaser from 'phaser';
 import { IAudioSynthesizer, audioService } from '../services/audio.service';
-import { getViewportMetrics } from './layout';
-import { THEME_COLORS, createCrispIconButton, createCrispText } from './theme';
+import { getLogicalViewport, getViewportMetrics } from './layout';
+import {
+  THEME_COLORS,
+  createCrispIconButton,
+  createCrispText,
+  drawOrchardTag,
+  drawStoryCard
+} from './theme';
 
 export interface HUDConfig {
   score?: number;
@@ -73,22 +79,21 @@ export class HUD extends Phaser.GameObjects.Container {
   }
 
   private buildHUD(scene: Phaser.Scene): void {
-    const viewW = scene.cameras?.main?.width || 480;
-    const viewH = scene.cameras?.main?.height || 800;
+    const { width: viewW, height: viewH } = getLogicalViewport(scene);
 
-    // Subtle soft gradient band behind top utility controls
+    // Subtle carved-timber shadow along top edge so controls pop cleanly over bright pixel sky
     this.topBarScrim = scene.add.graphics();
     this.add(this.topBarScrim);
 
-    // 1. Crisp Vector Pause Button (52x52px >= 48px touch target)
+    // 1. 16-Bit Brass-Rimmed Pause Medallion (52x52px >= 48px touch target)
     const pauseCtrl = createCrispIconButton(scene, {
       x: 38,
       y: 36,
       size: 52,
       icon: 'pause',
-      fillColor: THEME_COLORS.white,
-      borderColor: THEME_COLORS.skyPrimary,
-      iconColor: THEME_COLORS.skyDeep,
+      fillColor: THEME_COLORS.parchment,
+      borderColor: THEME_COLORS.oakMid,
+      iconColor: THEME_COLORS.inkDark,
       onClick: () => {
         this.audio.playClick();
         if (this.config.onPause) {
@@ -100,15 +105,15 @@ export class HUD extends Phaser.GameObjects.Container {
     this.pauseButtonContainer = pauseCtrl.container;
     this.add(this.pauseButtonContainer);
 
-    // 2. Crisp Vector Sound Toggle Button (52x52px >= 48px touch target)
+    // 2. 16-Bit Brass-Rimmed Sound Toggle Medallion (52x52px >= 48px touch target)
     const soundCtrl = createCrispIconButton(scene, {
       x: 100,
       y: 36,
       size: 52,
       icon: this.muted ? 'sound-off' : 'sound-on',
-      fillColor: THEME_COLORS.white,
-      borderColor: THEME_COLORS.skyPrimary,
-      iconColor: THEME_COLORS.skyDeep,
+      fillColor: THEME_COLORS.parchment,
+      borderColor: THEME_COLORS.oakMid,
+      iconColor: THEME_COLORS.inkDark,
       onClick: () => {
         this.toggleSound();
       }
@@ -126,33 +131,41 @@ export class HUD extends Phaser.GameObjects.Container {
       return star;
     });
 
-    // 4. Score & Combo Pill (Right-aligned)
+    // 4. Carved Oak & Parchment Score Plaque (Right-aligned)
     this.scorePillContainer = scene.add.container(0, 36);
     this.scorePillBg = scene.add.graphics();
-    this.scorePillBg.fillStyle(0xffffff, 0.94);
-    this.scorePillBg.lineStyle(2, THEME_COLORS.skyPrimary, 1);
-    this.scorePillBg.fillRoundedRect(-116, -22, 116, 44, 16);
-    this.scorePillBg.strokeRoundedRect(-116, -22, 116, 44, 16);
+    drawOrchardTag(this.scorePillBg, -116, -22, 116, 44, {
+      fillColor: THEME_COLORS.parchment,
+      borderColor: THEME_COLORS.oakMid,
+      radius: 10
+    });
+    this.scorePillContainer.add(this.scorePillBg);
 
-    this.scoreText = createCrispText(scene, -14, -4, `${this.score}`, {
+    if (scene.textures && scene.textures.exists(this.atlasKey)) {
+      const coinIcon = scene.add.image(-96, 0, this.atlasKey, 'coin-gold');
+      coinIcon.setDisplaySize(22, 22);
+      this.scorePillContainer.add(coinIcon);
+    }
+
+    this.scoreText = createCrispText(scene, -14, -3, `${this.score}`, {
       fontSize: '20px',
-      color: '#0f172a',
+      color: '#24140c',
       fontStyle: 'bold',
       align: 'right'
     }).setOrigin(1, 0.5);
 
     this.comboText = createCrispText(scene, -14, 14, this.getComboString(), {
       fontSize: '11px',
-      color: '#b45309',
+      color: '#7c3f06',
       fontStyle: 'bold',
       align: 'right'
     }).setOrigin(1, 0.5);
     this.comboText.setVisible(this.combo >= 2);
 
-    this.scorePillContainer.add([this.scorePillBg, this.scoreText, this.comboText]);
+    this.scorePillContainer.add([this.scoreText, this.comboText]);
     this.add(this.scorePillContainer);
 
-    // 5. Interactive Prompt Banner
+    // 5. Interactive Carved-Oak Prompt Scroll
     this.buildPromptBanner(scene);
 
     // Apply responsive coordinates for current viewport
@@ -168,7 +181,7 @@ export class HUD extends Phaser.GameObjects.Container {
     const promptY = this.currentSubtext ? -9 : 0;
     this.promptText = createCrispText(scene, -14, promptY, this.currentPrompt, {
       fontSize: '19px',
-      color: '#0c4a6e',
+      color: '#24140c',
       fontStyle: 'bold',
       align: 'center',
       wordWrap: { width: 380, useAdvancedWrap: true }
@@ -177,25 +190,41 @@ export class HUD extends Phaser.GameObjects.Container {
 
     this.subtextText = createCrispText(scene, -14, 16, this.currentSubtext, {
       fontSize: '13px',
-      color: '#0369a1',
+      color: '#5c3a21',
       fontStyle: 'bold',
       align: 'center'
     }).setOrigin(0.5, 0.5);
     this.subtextText.setVisible(Boolean(this.currentSubtext));
     this.bannerContainer.add(this.subtextText);
 
-    // Clean speaker chip on right edge of prompt banner
+    // Brass-rimmed vector speaker medallion on right edge of prompt scroll
     this.speakerChip = scene.add.container(190, 0);
     const chipBg = scene.add.graphics();
-    chipBg.fillStyle(THEME_COLORS.skySoft, 1);
-    chipBg.lineStyle(1.5, THEME_COLORS.skyPrimary, 0.7);
-    chipBg.fillRoundedRect(-18, -18, 36, 36, 18);
-    chipBg.strokeRoundedRect(-18, -18, 36, 36, 18);
-    const speakerIcon = createCrispText(scene, 0, 0, '🔊', {
-      fontSize: '16px',
-      color: '#0369a1'
-    }).setOrigin(0.5);
-    this.speakerChip.add([chipBg, speakerIcon]);
+    chipBg.fillStyle(THEME_COLORS.walnutInk, 1);
+    chipBg.fillRoundedRect(-19, -19, 38, 38, 19);
+    chipBg.fillStyle(THEME_COLORS.brassGold, 0.9);
+    chipBg.fillRoundedRect(-17, -17, 34, 34, 17);
+    chipBg.fillStyle(THEME_COLORS.parchmentDeep, 1);
+    chipBg.fillRoundedRect(-15, -15, 30, 30, 15);
+    // Crisp vector speaker glyph
+    chipBg.fillStyle(THEME_COLORS.inkDark, 1);
+    if (typeof chipBg.fillRect === 'function') {
+      chipBg.fillRect(-8, -3, 4, 6);
+    }
+    if (typeof chipBg.fillTriangle === 'function') {
+      chipBg.fillTriangle(-5, -3, 1, -8, 1, 8);
+      chipBg.fillTriangle(-5, 3, 1, 8, -5, -3);
+    }
+    if (typeof chipBg.beginPath === 'function' && typeof chipBg.arc === 'function') {
+      chipBg.lineStyle(2, THEME_COLORS.inkDark, 1);
+      chipBg.beginPath();
+      chipBg.arc(2, 0, 5, -0.7, 0.7);
+      chipBg.strokePath();
+      chipBg.beginPath();
+      chipBg.arc(2, 0, 8, -0.7, 0.7);
+      chipBg.strokePath();
+    }
+    this.speakerChip.add(chipBg);
     this.bannerContainer.add(this.speakerChip);
 
     this.bannerContainer.setSize(440, 62);
@@ -224,10 +253,12 @@ export class HUD extends Phaser.GameObjects.Container {
     const { width, isCompactHeight, safePadding } = metrics;
     const topY = isCompactHeight ? 30 : 36;
 
-    // Soft sky scrim along top edge for clarity over illustrated clouds/trees
+    // Warm dark-oak header tint along top edge so controls pop over bright pixel sky
     this.topBarScrim.clear();
-    this.topBarScrim.fillStyle(0x0c4a6e, 0.22);
+    this.topBarScrim.fillStyle(THEME_COLORS.walnutInk, 0.34);
     this.topBarScrim.fillRoundedRect(0, 0, width, isCompactHeight ? 58 : 68, 0);
+    this.topBarScrim.fillStyle(THEME_COLORS.brassGold, 0.45);
+    this.topBarScrim.fillRoundedRect(0, isCompactHeight ? 57 : 67, width, 2, 0);
 
     this.pauseButtonContainer.x = safePadding + 26;
     this.pauseButtonContainer.y = topY;
@@ -251,14 +282,14 @@ export class HUD extends Phaser.GameObjects.Container {
     const bannerW = Math.min(width - safePadding * 2, metrics.isLandscape ? 640 : 456);
     const promptFont = isCompactHeight ? '16px' : width < 430 ? '16px' : '18px';
     if (typeof this.promptText.setWordWrapWidth === 'function') {
-      this.promptText.setWordWrapWidth(bannerW - 84, true);
+      this.promptText.setWordWrapWidth(bannerW - 92, true);
     }
     if (typeof this.promptText.setFontSize === 'function') {
       this.promptText.setFontSize(promptFont);
     }
 
     const measuredPromptH = Math.ceil(this.promptText.height || 24);
-    const bannerH = Math.max(isCompactHeight ? 58 : 70, measuredPromptH + (this.currentSubtext ? 34 : 22));
+    const bannerH = Math.max(isCompactHeight ? 62 : 74, measuredPromptH + (this.currentSubtext ? 38 : 26));
     const bannerY = (isCompactHeight ? 62 : 74) + Math.round(bannerH / 2);
 
     this.bannerContainer.x = Math.round(width / 2);
@@ -273,25 +304,17 @@ export class HUD extends Phaser.GameObjects.Container {
     this.promptText.y = this.currentSubtext ? -10 : 0;
 
     this.subtextText.x = -18;
-    this.subtextText.y = Math.round(bannerH / 2 - 13);
-    this.speakerChip.x = Math.round(bannerW / 2 - 28);
+    this.subtextText.y = Math.round(bannerH / 2 - 16);
+    this.speakerChip.x = Math.round(bannerW / 2 - 30);
     this.speakerChip.y = 0;
   }
 
   private renderBannerGraphics(w: number, h: number): void {
-    this.bannerGraphics.clear();
-
-    // Soft elevation shadow
-    this.bannerGraphics.fillStyle(0x0f172a, 0.16);
-    this.bannerGraphics.fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, 18);
-
-    // Warm pure white fill for WCAG AAA contrast
-    this.bannerGraphics.fillStyle(0xffffff, 0.98);
-    this.bannerGraphics.fillRoundedRect(-w / 2, -h / 2, w, h, 18);
-
-    // Sky 600 border
-    this.bannerGraphics.lineStyle(2.5, THEME_COLORS.skyPrimary, 1.0);
-    this.bannerGraphics.strokeRoundedRect(-w / 2, -h / 2, w, h, 18);
+    drawStoryCard(this.bannerGraphics, -w / 2, -h / 2, w, h, {
+      radius: 12,
+      fillColor: THEME_COLORS.parchment,
+      borderColor: THEME_COLORS.oakMid
+    });
   }
 
   private getComboString(): string {
@@ -332,7 +355,8 @@ export class HUD extends Phaser.GameObjects.Container {
     this.subtextText.setVisible(Boolean(subtext));
 
     if (this.scene?.cameras?.main) {
-      this.layout(this.scene.cameras.main.width || 480, this.scene.cameras.main.height || 800);
+      const { width, height } = getLogicalViewport(this.scene);
+      this.layout(width, height);
     } else {
       const promptY = subtext ? -10 : 0;
       this.promptText.setY(promptY);

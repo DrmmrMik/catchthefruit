@@ -33,6 +33,58 @@ export interface ViewportMetrics {
 }
 
 /**
+ * Returns the clamped native devicePixelRatio for true Retina / HiDPI canvas
+ * backbuffer rendering. Returns 1 in Node/jsdom test environments.
+ */
+export function getDeviceDpr(): number {
+  if (typeof window === 'undefined') return 1;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  if (/jsdom|happy-dom/i.test(ua)) return 1;
+  const raw = window.devicePixelRatio || 1;
+  return Math.min(Math.max(raw, 1), 2.5);
+}
+
+/**
+ * Configures a Phaser scene's main camera for 1:1 physical-pixel HiDPI rendering
+ * while preserving logical CSS pixel coordinates (0..cssW, 0..cssH).
+ */
+export function applyHiDpiCamera(scene: { cameras?: { main?: any } }): number {
+  const dpr = getDeviceDpr();
+  const cam = scene?.cameras?.main;
+  if (cam && dpr > 1 && typeof cam.setZoom === 'function') {
+    if (typeof cam.setOrigin === 'function') {
+      cam.setOrigin(0, 0);
+    }
+    cam.setZoom(dpr);
+    if (typeof cam.setScroll === 'function') {
+      cam.setScroll(0, 0);
+    }
+  }
+  return dpr;
+}
+
+/**
+ * Returns the scene's logical CSS viewport dimensions (width, height),
+ * dividing the physical backbuffer size by DPR when HiDPI camera zoom is active.
+ */
+export function getLogicalViewport(scene: { cameras?: { main?: any } }): { width: number; height: number } {
+  const cam = scene?.cameras?.main;
+  const rawW = cam?.width || 480;
+  const rawH = cam?.height || 800;
+  const dpr = getDeviceDpr();
+  if (dpr > 1 && cam && typeof cam.setZoom === 'function') {
+    return {
+      width: Math.max(320, Math.round(rawW / dpr)),
+      height: Math.max(320, Math.round(rawH / dpr))
+    };
+  }
+  return {
+    width: Math.max(320, Math.round(rawW)),
+    height: Math.max(320, Math.round(rawH))
+  };
+}
+
+/**
  * Computes responsive layout metrics for any viewport dimensions.
  * Guarantees comfortable playfield corridor widths in landscape so Grade 2–3
  * learners don't have to scan across an entire 1920px monitor, while utilizing
