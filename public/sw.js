@@ -1,7 +1,7 @@
 // sw.js - Service Worker for Catch the Fruit PWA
 // Compliant with Android 16 / Samsung S24 Ultra and validate_pwa.py publish gate.
 
-const CACHE_NAME = 'catch-the-fruit-v6';
+const CACHE_NAME = 'catch-the-fruit-v7';
 
 // Precache list: ONLY assets guaranteed to exist in the build output.
 // validate_pwa.py scans all quoted asset strings and verifies physical existence.
@@ -32,7 +32,7 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate: Clean up obsolete caches
+// Activate: Clean up obsolete caches and force-reload any open PWA windows stuck on older builds
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -41,20 +41,39 @@ self.addEventListener('activate', (event) => {
       );
     }).then(() => {
       return self.clients.claim();
+    }).then(() => {
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+        return Promise.all(
+          windowClients.map((client) => {
+            if ('navigate' in client && client.url) {
+              return client.navigate(client.url).catch(() => {});
+            }
+            return Promise.resolve();
+          })
+        );
+      });
     })
   );
 });
 
-// Fetch: Stale-while-revalidate for static assets, network-first for navigation with cache fallback
+// Fetch: Network-first (no HTTP cache) for navigation with offline fallback; stale-while-revalidate for assets
 self.addEventListener('fetch', (event) => {
   const request = event.request;
 
-  // Navigation requests: serve index.html from cache if network fails
+  // Navigation requests: always bypass browser HTTP cache when online so new deployments load immediately
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => {
-        return caches.match('./index.html');
-      })
+      fetch(new Request(request, { cache: 'no-store' }))
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => {
+          return caches.match('./index.html');
+        })
     );
     return;
   }
