@@ -488,9 +488,10 @@ export class GameScene extends Phaser.Scene {
     const hitHeight = 82;
     container.setSize(hitWidth, hitHeight);
 
-    // Fair fall speed calibrated to actual playfield drop distance so landscape & portrait give identical reading time
+    // Fair fall speed calibrated to actual playfield drop distance; Math gets 1/3 speed (3x thinking time)
     const dropDistance = Math.max(180, this.getBasketY(metrics.height) - y);
-    const speed = computeFallSpeed(dropDistance, this.fallDurationMs);
+    const topicSpeedFactor = this.topic === 'math' ? 1 / 3 : 1;
+    const speed = computeFallSpeed(dropDistance, this.fallDurationMs) * topicSpeedFactor;
 
     const activeFruit: ActiveFruit = {
       container,
