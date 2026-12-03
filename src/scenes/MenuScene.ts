@@ -762,7 +762,7 @@ export class MenuScene extends Phaser.Scene {
 
     card.setSize(w, Math.max(48, h));
     if (isUnlocked) {
-      card.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);
+      card.setInteractive({ useHandCursor: true });
       if (card.input) card.input.cursor = 'pointer';
       card.on('pointerdown', () => {
         audioService.playClick();

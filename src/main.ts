@@ -108,6 +108,10 @@ export function initApp(): void {
       width: Math.round(cssW * dpr),
       height: Math.round(cssH * dpr),
       parent: container.id,
+      render: {
+        antialias: true,
+        roundPixels: false
+      },
       scale: {
         mode: Phaser.Scale.NONE,
         zoom: 1 / dpr,

@@ -549,11 +549,16 @@ export class GameScene extends Phaser.Scene {
       // Move fruit downward with delta time (deterministic across 60Hz and 120Hz displays)
       fruit.container.y += fruit.speed * deltaSeconds;
 
-      // Check Basket Collision (Basket Catcher Mechanic)
-      const fruitBounds = fruit.container.getBounds();
-      const basketBounds = this.basket.getBounds();
+      // Zero-allocation AABB basket collision (eliminates per-frame getBounds() GC stutter on mobile)
+      const fruitHalfW = (fruit.container.width || 72) * 0.45;
+      const fruitHalfH = (fruit.container.height || 80) * 0.45;
+      const basketHalfW = (this.basket.displayWidth || 96) * 0.5;
+      const basketHalfH = (this.basket.displayHeight || 56) * 0.5;
 
-      if (Phaser.Geom.Intersects.RectangleToRectangle(fruitBounds, basketBounds)) {
+      if (
+        Math.abs(fruit.container.x - this.basket.x) < fruitHalfW + basketHalfW &&
+        Math.abs(fruit.container.y - this.basket.y) < fruitHalfH + basketHalfH
+      ) {
         this.catchFruit(fruit);
         continue;
       }

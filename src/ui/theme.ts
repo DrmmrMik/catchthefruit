@@ -177,7 +177,7 @@ export function createPillButton(scene: Phaser.Scene, opts: PillButtonOptions): 
 
   container.add([bg, label]);
   container.setSize(w, h);
-  container.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);
+  container.setInteractive({ useHandCursor: true });
   if (container.input) {
     container.input.cursor = 'pointer';
   }
@@ -316,7 +316,7 @@ export function createCrispIconButton(
 
   container.add([bg, iconGfx]);
   container.setSize(size, size);
-  container.setInteractive(new Phaser.Geom.Circle(0, 0, radius), Phaser.Geom.Circle.Contains);
+  container.setInteractive(new Phaser.Geom.Circle(radius, radius, radius + 4), Phaser.Geom.Circle.Contains);
   if (container.input) {
     container.input.cursor = 'pointer';
   }

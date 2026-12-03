@@ -363,11 +363,8 @@ export class CastleScene extends Phaser.Scene {
 
         // Clicking occupied slot gives option to swap or remove (hitbox >= 48px)
         container.setSize(targetSize, targetSize + 24);
-        container.setInteractive(
-          new Phaser.Geom.Rectangle(-targetSize / 2, -targetSize / 2, targetSize, targetSize + 24),
-          Phaser.Geom.Rectangle.Contains
-        );
-        container.input!.cursor = 'pointer';
+        container.setInteractive({ useHandCursor: true });
+        if (container.input) container.input.cursor = 'pointer';
         container.on('pointerdown', () => {
           audioService.playClick();
           this.openSlotActions(slot, placedItem);
@@ -415,11 +412,8 @@ export class CastleScene extends Phaser.Scene {
 
         // Hitbox >= 48px
         container.setSize(90, 50);
-        container.setInteractive(
-          new Phaser.Geom.Rectangle(-45, -25, 90, 50),
-          Phaser.Geom.Rectangle.Contains
-        );
-        container.input!.cursor = 'pointer';
+        container.setInteractive({ useHandCursor: true });
+        if (container.input) container.input.cursor = 'pointer';
         container.on('pointerdown', () => {
           audioService.playClick();
           this.openInventoryPicker(slot);

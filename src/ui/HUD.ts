@@ -297,7 +297,7 @@ export class HUD extends Phaser.GameObjects.Container {
     this.renderBannerGraphics(bannerW, bannerH);
     this.bannerContainer.setSize(bannerW, bannerH);
     if (this.bannerContainer.input && this.bannerContainer.input.hitArea instanceof Phaser.Geom.Rectangle) {
-      this.bannerContainer.input.hitArea.setTo(-bannerW / 2, -bannerH / 2, bannerW, bannerH);
+      this.bannerContainer.input.hitArea.setTo(0, 0, bannerW, bannerH);
     }
 
     this.promptText.x = -18;

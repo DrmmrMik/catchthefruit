@@ -41,7 +41,7 @@ export function getDeviceDpr(): number {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
   if (/jsdom|happy-dom/i.test(ua)) return 1;
   const raw = window.devicePixelRatio || 1;
-  return Math.min(Math.max(raw, 1), 2.5);
+  return Math.min(Math.max(raw, 1), 2);
 }
 
 /**
